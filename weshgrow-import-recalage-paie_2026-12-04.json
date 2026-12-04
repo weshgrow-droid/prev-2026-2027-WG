@@ -1,0 +1,1538 @@
+{
+  "exportedAt": "2026-12-04T09:29:51.430Z",
+  "sales": {
+    "paris": {
+      "microS": [
+        44373.29,
+        37764.83,
+        42887.33,
+        44536.14,
+        47391.51,
+        56772.05,
+        47846.65,
+        30884.21,
+        44482.07,
+        55657.39,
+        44455.27,
+        52239.07
+      ],
+      "microXS": [
+        27898.22,
+        27228.17,
+        34795.66,
+        39192.65,
+        33943.09,
+        44094.02,
+        34832.86,
+        20908.99,
+        32068.49,
+        31578.49,
+        27933.91,
+        39106.93
+      ],
+      "fleurs": [
+        11856.43,
+        11981.16,
+        18036.87,
+        21620.36,
+        21622.6,
+        29077.35,
+        25485.19,
+        16233.25,
+        18499.25,
+        14703.45,
+        14817.3,
+        21558
+      ]
+    },
+    "saintOuen": {
+      "herbes": [
+        0,
+        0,
+        0,
+        1296.26,
+        4115.22,
+        16591.7,
+        16046.4,
+        11225.12,
+        13663.74,
+        1976.36,
+        125.1,
+        0
+      ]
+    },
+    "marseille": {
+      "micro": [
+        8481.7,
+        9122.6,
+        11780.9,
+        13988.85,
+        13112.3,
+        16808.7,
+        18038.4,
+        17479.4,
+        16301.55,
+        759.6,
+        9.6,
+        0
+      ]
+    }
+  },
+  "isReal": {
+    "paris": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ],
+    "saintOuen": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ],
+    "marseille": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "realActuals": {
+    "paris": [
+      {
+        "conso": -10823.06,
+        "transport": -12725.32,
+        "divers": -323,
+        "structure": -19024.55,
+        "personnel": -45486.5,
+        "externes": -10901
+      },
+      {
+        "conso": -10328.4,
+        "transport": -13508.16,
+        "divers": -304,
+        "structure": -19876.22,
+        "personnel": -45107.84,
+        "externes": -10728
+      },
+      {
+        "conso": -13349.64,
+        "transport": -14474.41,
+        "divers": -389.08,
+        "structure": -18965.344995297935,
+        "personnel": -44773.92376251072,
+        "externes": -10673.305706225032
+      },
+      {
+        "conso": -15068.24,
+        "transport": -15198.050000000001,
+        "divers": -429,
+        "structure": -18558.15,
+        "personnel": -44639.4,
+        "externes": -10480
+      },
+      {
+        "conso": -14487.13,
+        "transport": -13332.12,
+        "divers": -410,
+        "structure": -18528.04,
+        "personnel": -44257.47,
+        "externes": -10281
+      },
+      {
+        "conso": -18276.27,
+        "transport": -16769.27,
+        "divers": -368,
+        "structure": -18417.31,
+        "personnel": -42866.46,
+        "externes": -9684.58
+      },
+      {
+        "conso": -13986.924661390314,
+        "transport": -17614.157174875203,
+        "divers": -389.08,
+        "structure": -18087.939172155915,
+        "personnel": -41975.58955546297,
+        "externes": -9169.181437981573
+      },
+      {
+        "conso": -8214.102990318122,
+        "transport": -10240.077282327318,
+        "divers": -389.08,
+        "structure": -17128.209738662503,
+        "personnel": -41756.169185476756,
+        "externes": -7523.930980564287
+      },
+      {
+        "conso": -9243.75871639693,
+        "transport": -14623.332628974233,
+        "divers": -389.08,
+        "structure": -18049.984463276836,
+        "personnel": -43836.1195,
+        "externes": -9104.11622276029
+      },
+      {
+        "conso": -12410.479612872314,
+        "transport": -14875.24998689097,
+        "divers": -389.08,
+        "structure": -17795.96,
+        "personnel": -39633.84,
+        "externes": -9104.12
+      },
+      {
+        "conso": -11012.517953010252,
+        "transport": -11975.834342129832,
+        "divers": -389.08,
+        "structure": -17927.04,
+        "personnel": -39597.01,
+        "externes": -9104.12
+      },
+      null
+    ],
+    "saintOuen": [
+      {
+        "conso": 0,
+        "transport": 0,
+        "divers": -250,
+        "structure": -775,
+        "personnel": -7169.8,
+        "externes": 0
+      },
+      {
+        "conso": 0,
+        "transport": 0,
+        "divers": -250,
+        "structure": -775,
+        "personnel": -7169.8,
+        "externes": 0
+      },
+      {
+        "conso": 0,
+        "transport": 0,
+        "divers": -250,
+        "structure": -775,
+        "personnel": -7169.8,
+        "externes": 0
+      },
+      {
+        "conso": 0,
+        "transport": 0,
+        "divers": -250,
+        "structure": -850,
+        "personnel": -7763.76,
+        "externes": -129
+      },
+      {
+        "conso": 0,
+        "transport": 0,
+        "divers": -250,
+        "structure": -1015,
+        "personnel": -8297.87,
+        "externes": -411
+      },
+      {
+        "conso": -3169.46,
+        "transport": 0,
+        "divers": -250,
+        "structure": -775,
+        "personnel": -9827.51,
+        "externes": -1080
+      },
+      {
+        "conso": -1973.3592090626307,
+        "transport": 0,
+        "divers": -250,
+        "structure": -1492.9143562359409,
+        "personnel": -10031.6813602084,
+        "externes": -1230.7103249758986
+      },
+      {
+        "conso": -1495.5276988782437,
+        "transport": 0,
+        "divers": -250,
+        "structure": -1333.9814116498824,
+        "personnel": -9523.260773701255,
+        "externes": -958.2538485426556
+      },
+      {
+        "conso": -1654.6149899755349,
+        "transport": 0,
+        "divers": -250,
+        "structure": -2118.361581920904,
+        "personnel": -8747.4475,
+        "externes": -1317.1912832929781
+      },
+      {
+        "conso": -41.32431717815757,
+        "transport": 0,
+        "divers": -250,
+        "structure": -2118.36,
+        "personnel": -8607.8,
+        "externes": -1317.19
+      },
+      {
+        "conso": -107.30023106003466,
+        "transport": 0,
+        "divers": -250,
+        "structure": -2118.36,
+        "personnel": -14747.07,
+        "externes": -1317.19
+      },
+      null
+    ],
+    "marseille": [
+      {
+        "conso": -1076.89,
+        "transport": -1623.45,
+        "divers": -32,
+        "structure": -1621.45,
+        "personnel": -6940.19,
+        "externes": -1099
+      },
+      {
+        "conso": -1152.45,
+        "transport": -1098.4,
+        "divers": -34,
+        "structure": -1755.78,
+        "personnel": -7318.85,
+        "externes": -1272
+      },
+      {
+        "conso": -1500.26,
+        "transport": -1440.57,
+        "divers": -43,
+        "structure": -1779.56,
+        "personnel": -7415.41,
+        "externes": -1316
+      },
+      {
+        "conso": -1811.5,
+        "transport": -1578.21,
+        "divers": -53,
+        "structure": -1819.57,
+        "personnel": -7543.33,
+        "externes": -1391
+      },
+      {
+        "conso": -1703.5,
+        "transport": -1742.21,
+        "divers": -50,
+        "structure": -1760.33,
+        "personnel": -7391.15,
+        "externes": -1308
+      },
+      {
+        "conso": -2166.21,
+        "transport": -1502.51,
+        "divers": -42,
+        "structure": -1678.63,
+        "personnel": -7252.52,
+        "externes": -1163.33
+      },
+      {
+        "conso": -1782.0039533208208,
+        "transport": -2038.7528251247948,
+        "divers": -42.17,
+        "structure": -1906.474820143885,
+        "personnel": -8378.01928057554,
+        "externes": -1553.9568345323742
+      },
+      {
+        "conso": -2250.848625570082,
+        "transport": -2615.878001338869,
+        "divers": -42.17,
+        "structure": -2463.7357719945758,
+        "personnel": -10160.676367281972,
+        "externes": -2509.2613234192727
+      },
+      {
+        "conso": -1492.335225036855,
+        "transport": -2126.165457000418,
+        "divers": -42.17,
+        "structure": -1920.90395480226,
+        "personnel": -7165.313,
+        "externes": -1578.6924939467315
+      },
+      {
+        "conso": 0,
+        "transport": -128.45157485018402,
+        "divers": -42.17,
+        "structure": -1920.9,
+        "personnel": -6635.69,
+        "externes": -1578.69
+      },
+      {
+        "conso": 0,
+        "transport": 0,
+        "divers": -42.17,
+        "structure": -1920.9,
+        "personnel": -9816.41,
+        "externes": -1578.69
+      },
+      null
+    ]
+  },
+  "liveCosts": {
+    "costRatio": {
+      "paris.microS": 0.083287,
+      "paris.microXS": 0.154677,
+      "paris.fleurs": 0.184366,
+      "saintOuen.herbes": 0.157056,
+      "marseille.micro": 0.118189
+    },
+    "transportRatio": {
+      "paris": 0.137116,
+      "marseille": 0.114967
+    },
+    "forfait": {
+      "paris": -389.08,
+      "saintOuen": -250,
+      "marseille": -42.17
+    },
+    "structureDetail": {
+      "paris": {
+        "loyer": -6242.23,
+        "eauElec": -4446.03,
+        "chargesLocatives": -2050.99,
+        "assurance": 0
+      },
+      "saintOuen": {
+        "loyer": 280,
+        "eauElec": 700,
+        "chargesLocatives": 0,
+        "assurance": 300
+      },
+      "marseille": {
+        "loyer": 1000,
+        "eauElec": 0,
+        "chargesLocatives": 0,
+        "assurance": 0
+      }
+    },
+    "fournituresPool": 5176.67,
+    "personnelDirect": {
+      "paris": -24775.07,
+      "saintOuen": -7432.3,
+      "marseille": -4922.31
+    },
+    "transversePool": 22729.31,
+    "externesPool": 9336.77,
+    "structureFixed": {
+      "paris": -12739.25,
+      "saintOuen": -1350,
+      "marseille": -1000
+    }
+  },
+  "scenarioParams": {
+    "sdfSharePct": 66.4,
+    "sdfTransportMonthly": 1300,
+    "soJavier": 2509.55,
+    "soIntermSmic": 2300,
+    "soIntermMonths": 7,
+    "soStagiaire": 700,
+    "soStagiaireMonths": 6
+  },
+  "collaborators2026": [
+    {
+      "id": "c1",
+      "name": "Jasmin A.",
+      "site": "paris",
+      "salary": [
+        2397.37,
+        2397.37,
+        2397.37,
+        2397.37,
+        2397.37,
+        2397.37,
+        2397.37,
+        2397.37,
+        2397.37,
+        2397.37,
+        2255.44,
+        2460.47
+      ]
+    },
+    {
+      "id": "c2",
+      "name": "Gouablin C.",
+      "site": "paris",
+      "salary": [
+        0,
+        0,
+        0,
+        1989.45,
+        1989.45,
+        1989.45,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c3",
+      "name": "Fouache A.",
+      "site": "paris",
+      "salary": [
+        2437.95,
+        2437.95,
+        2437.95,
+        2437.95,
+        2437.95,
+        2437.95,
+        2437.95,
+        2437.95,
+        2437.95,
+        2437.95,
+        2337.3,
+        2337.3
+      ]
+    },
+    {
+      "id": "c4",
+      "name": "Desjardins L.",
+      "site": "paris",
+      "salary": [
+        3535.55,
+        3535.55,
+        3535.55,
+        3535.55,
+        3535.55,
+        3535.55,
+        3535.55,
+        3535.55,
+        3535.55,
+        3535.55,
+        3222.35,
+        3222.35
+      ]
+    },
+    {
+      "id": "c5",
+      "name": "Calmonte M.",
+      "site": "paris",
+      "salary": [
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c6",
+      "name": "Wannasiri N.",
+      "site": "paris",
+      "salary": [
+        2025.5,
+        2025.5,
+        2025.5,
+        2025.5,
+        2025.5,
+        2025.5,
+        2025.5,
+        2025.5,
+        2025.5,
+        2025.5,
+        2049.16,
+        2049.16
+      ]
+    },
+    {
+      "id": "c7",
+      "name": "Vermot-Petit O. A.",
+      "site": "paris",
+      "salary": [
+        2458.48,
+        2458.48,
+        2458.48,
+        2458.48,
+        2458.48,
+        2458.48,
+        2458.48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c8",
+      "name": "Sonko M.",
+      "site": "paris",
+      "salary": [
+        2431.02,
+        2431.02,
+        2431.02,
+        2431.02,
+        2431.02,
+        2431.02,
+        2431.02,
+        2431.02,
+        2431.02,
+        2431.02,
+        2360.76,
+        2360.76
+      ]
+    },
+    {
+      "id": "c9",
+      "name": "Besnehard M.",
+      "site": "paris",
+      "salary": [
+        3260.71,
+        3260.71,
+        3260.71,
+        3260.71,
+        3260.71,
+        3260.71,
+        3260.71,
+        3260.71,
+        3260.71,
+        3260.71,
+        3224.77,
+        3224.77
+      ]
+    },
+    {
+      "id": "c11",
+      "name": "Habib N.",
+      "site": "saintOuen",
+      "salary": [
+        2200.72,
+        2200.72,
+        2200.72,
+        2200.72,
+        2200.72,
+        2200.72,
+        2200.72,
+        2200.72,
+        2200.72,
+        2200.72,
+        7265.99,
+        0
+      ]
+    },
+    {
+      "id": "c13",
+      "name": "Bykov D.",
+      "site": "saintOuen",
+      "salary": [
+        2405.03,
+        2405.03,
+        2405.03,
+        2405.03,
+        2405.03,
+        2405.03,
+        2405.03,
+        2405.03,
+        2405.03,
+        2405.03,
+        3673.71,
+        0
+      ]
+    },
+    {
+      "id": "c14",
+      "name": "Delaporte (Patron)",
+      "site": "marseille",
+      "salary": [
+        2194.77,
+        2194.77,
+        2194.77,
+        2194.77,
+        2194.77,
+        2194.77,
+        2194.77,
+        2194.77,
+        2194.77,
+        2194.77,
+        2767.36,
+        0
+      ]
+    },
+    {
+      "id": "c15",
+      "name": "Klis Z.",
+      "site": "marseille",
+      "salary": [
+        2931.84,
+        2931.84,
+        2931.84,
+        2931.84,
+        2931.84,
+        2931.84,
+        2931.84,
+        2931.84,
+        2931.84,
+        2931.84,
+        3967.31,
+        0
+      ]
+    },
+    {
+      "id": "c16",
+      "name": "Couraudon L. (Président)",
+      "site": "transverse",
+      "salary": [
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800
+      ],
+      "splits": {
+        "paris": 85,
+        "saintOuen": 5,
+        "marseille": 10
+      }
+    },
+    {
+      "id": "c17",
+      "name": "Maussion C. (Commercial)",
+      "site": "transverse",
+      "salary": [
+        3612.46,
+        3612.46,
+        3612.46,
+        3612.46,
+        3612.46,
+        3612.46,
+        3612.46,
+        3612.46,
+        3612.46,
+        3612.46,
+        3437.8,
+        2940
+      ],
+      "splits": {
+        "paris": 90,
+        "saintOuen": 10,
+        "marseille": 0
+      }
+    },
+    {
+      "id": "c18",
+      "name": "Coquet C. (Clientèle)",
+      "site": "transverse",
+      "salary": [
+        3813.22,
+        3813.22,
+        3813.22,
+        3813.22,
+        3813.22,
+        3813.22,
+        3813.22,
+        3813.22,
+        3813.22,
+        3813.22,
+        3475.3,
+        3475.3
+      ],
+      "splits": {
+        "paris": 85,
+        "saintOuen": 5,
+        "marseille": 10
+      }
+    },
+    {
+      "id": "c19",
+      "name": "Cheynier G. (DG)",
+      "site": "transverse",
+      "salary": [
+        5203,
+        5203,
+        5203,
+        5203,
+        5203,
+        7394.65,
+        7394.65,
+        7394.65,
+        7394.65,
+        7394.65,
+        6153.36,
+        6153.36
+      ],
+      "splits": {
+        "paris": 95,
+        "saintOuen": 0,
+        "marseille": 5
+      }
+    },
+    {
+      "id": "c20",
+      "name": "Stagiaire 1 (Paris)",
+      "site": "paris",
+      "salary": [
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700
+      ]
+    },
+    {
+      "id": "c21",
+      "name": "Stagiaire 2 (Paris)",
+      "site": "paris",
+      "salary": [
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700
+      ]
+    },
+    {
+      "id": "c22",
+      "name": "Stagiaire 3 (Paris)",
+      "site": "paris",
+      "salary": [
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700
+      ]
+    },
+    {
+      "id": "c23",
+      "name": "Stagiaire 4 (Paris)",
+      "site": "paris",
+      "salary": [
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700
+      ]
+    },
+    {
+      "id": "c24",
+      "name": "Stagiaire (Saint-Ouen, 0.5 ETP, depuis avril)",
+      "site": "saintOuen",
+      "salary": [
+        0,
+        0,
+        0,
+        350,
+        350,
+        350,
+        350,
+        350,
+        350,
+        350,
+        350,
+        350
+      ]
+    },
+    {
+      "id": "c25",
+      "name": "ACAF Charbel (Resp. Horticulture, parti 28/02)",
+      "site": "paris",
+      "salary": [
+        2274,
+        2274,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "salary2027": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c26",
+      "name": "Chatti Salma (Assist. Horticulture/R&D, partie 07/05)",
+      "site": "paris",
+      "salary": [
+        2060,
+        2060,
+        2060,
+        2060,
+        480,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "salary2027": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c178758312656776b",
+      "name": "Alex",
+      "site": "paris",
+      "salary": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c17875871627550f2",
+      "name": "yousra",
+      "site": "paris",
+      "salary": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c10",
+      "name": "Al Nasir Y.",
+      "site": "paris",
+      "salary": [
+        504.84,
+        504.84,
+        504.84,
+        504.84,
+        504.84,
+        504.84,
+        504.84,
+        504.84,
+        504.84,
+        504.84,
+        75.82,
+        75.82
+      ]
+    },
+    {
+      "id": "c1788185786142669",
+      "name": "Stagiaire 5",
+      "site": "paris",
+      "salary": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        700,
+        700,
+        700,
+        700
+      ]
+    },
+    {
+      "id": "c1789725628342oby",
+      "name": "stagiaire",
+      "site": "marseille",
+      "salary": [
+        0,
+        0,
+        0,
+        0,
+        700,
+        700,
+        1000,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c1789725645024d4h",
+      "name": "Javier",
+      "site": "saintOuen",
+      "salary": [
+        2576.97,
+        2576.97,
+        2576.97,
+        2576.97,
+        2576.97,
+        2576.97,
+        2576.97,
+        2576.97,
+        2576.97,
+        2576.97,
+        2549.83,
+        2549.83
+      ]
+    },
+    {
+      "id": "c_glicksman",
+      "name": "Glicksman P.",
+      "site": "paris",
+      "salary": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        396.39,
+        2047.69,
+        2047.69
+      ]
+    }
+  ],
+  "collaborators2027": [
+    {
+      "id": "c1",
+      "name": "Jasmin A.",
+      "site": "paris",
+      "salary": [
+        2380.34,
+        2380.34,
+        2380.34,
+        2380.34,
+        2380.34,
+        2380.34,
+        2380.34,
+        2380.34,
+        2380.34,
+        2380.34,
+        2380.34,
+        2380.34
+      ]
+    },
+    {
+      "id": "c3",
+      "name": "Fouache A.",
+      "site": "paris",
+      "salary": [
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359
+      ]
+    },
+    {
+      "id": "c4",
+      "name": "Desjardins L.",
+      "site": "paris",
+      "salary": [
+        4360.56,
+        4360.56,
+        4360.56,
+        4360.56,
+        4360.56,
+        4360.56,
+        4360.56,
+        4360.56,
+        4360.56,
+        4360.56,
+        4360.56,
+        4360.56
+      ]
+    },
+    {
+      "id": "c5",
+      "name": "Alex",
+      "site": "paris",
+      "salary": [
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75,
+        2457.75
+      ]
+    },
+    {
+      "id": "c6",
+      "name": "Wannasiri N.",
+      "site": "paris",
+      "salary": [
+        2064.53,
+        2064.53,
+        2064.53,
+        2064.53,
+        2064.53,
+        2064.53,
+        2064.53,
+        2064.53,
+        2064.53,
+        2064.53,
+        2064.53,
+        2064.53
+      ]
+    },
+    {
+      "id": "c8",
+      "name": "Sonko M.",
+      "site": "paris",
+      "salary": [
+        2483.7,
+        2483.7,
+        2483.7,
+        2483.7,
+        2483.7,
+        2483.7,
+        2483.7,
+        2483.7,
+        2483.7,
+        2483.7,
+        2483.7,
+        2483.7
+      ]
+    },
+    {
+      "id": "c9",
+      "name": "Besnehard M.",
+      "site": "paris",
+      "salary": [
+        4287.24,
+        4287.24,
+        4287.24,
+        4287.24,
+        4287.24,
+        4287.24,
+        4287.24,
+        4287.24,
+        4287.24,
+        4287.24,
+        4287.24,
+        4287.24
+      ]
+    },
+    {
+      "id": "c11",
+      "name": "Habib N.",
+      "site": "saintOuen",
+      "salary": [
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359,
+        2359
+      ]
+    },
+    {
+      "id": "c12",
+      "name": "Cabello J.",
+      "site": "saintOuen",
+      "salary": [
+        2568.39,
+        2568.39,
+        2568.39,
+        2568.39,
+        2568.39,
+        2568.39,
+        2568.39,
+        2568.39,
+        2568.39,
+        2568.39,
+        2568.39,
+        2568.39
+      ]
+    },
+    {
+      "id": "c13",
+      "name": "Bykov D.",
+      "site": "saintOuen",
+      "salary": [
+        2457.71,
+        2457.71,
+        2457.71,
+        2457.71,
+        2457.71,
+        2457.71,
+        2457.71,
+        2457.71,
+        2457.71,
+        2457.71,
+        2457.71,
+        2457.71
+      ],
+      "active": false
+    },
+    {
+      "id": "c14",
+      "name": "Delaporte (Patron)",
+      "site": "marseille",
+      "salary": [
+        2546.41,
+        2546.41,
+        2546.41,
+        2546.41,
+        2546.41,
+        2546.41,
+        2546.41,
+        2546.41,
+        2546.41,
+        2546.41,
+        2546.41,
+        2546.41
+      ],
+      "active": false
+    },
+    {
+      "id": "c15",
+      "name": "Klis Z.",
+      "site": "marseille",
+      "salary": [
+        2931.83,
+        2931.83,
+        2931.83,
+        2931.83,
+        2931.83,
+        2931.83,
+        2931.83,
+        2931.83,
+        2931.83,
+        2931.83,
+        2931.83,
+        2931.83
+      ],
+      "active": false
+    },
+    {
+      "id": "c16",
+      "name": "Couraudon L. (Président)",
+      "site": "transverse",
+      "salary": [
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800,
+        7800
+      ],
+      "splits": {
+        "paris": 85,
+        "saintOuen": 5,
+        "marseille": 10
+      }
+    },
+    {
+      "id": "c17",
+      "name": "Maussion C. (Commercial)",
+      "site": "transverse",
+      "salary": [
+        3622.01,
+        3622.01,
+        3622.01,
+        3622.01,
+        3622.01,
+        3622.01,
+        3622.01,
+        3622.01,
+        3622.01,
+        3622.01,
+        3622.01,
+        3622.01
+      ],
+      "splits": {
+        "paris": 90,
+        "saintOuen": 10,
+        "marseille": 0
+      },
+      "active": false
+    },
+    {
+      "id": "c18",
+      "name": "Coquet C. (Clientèle)",
+      "site": "transverse",
+      "salary": [
+        4570.73,
+        4570.73,
+        4570.73,
+        4570.73,
+        4570.73,
+        4570.73,
+        4570.73,
+        4570.73,
+        4570.73,
+        4570.73,
+        4570.73,
+        4570.73
+      ],
+      "splits": {
+        "paris": 85,
+        "saintOuen": 5,
+        "marseille": 10
+      },
+      "active": true
+    },
+    {
+      "id": "c19",
+      "name": "Cheynier G. (DG)",
+      "site": "transverse",
+      "salary": [
+        9000,
+        9000,
+        9000,
+        9000,
+        9000,
+        9000,
+        9000,
+        9000,
+        9000,
+        9000,
+        9000,
+        9000
+      ],
+      "splits": {
+        "paris": 95,
+        "saintOuen": 0,
+        "marseille": 5
+      }
+    },
+    {
+      "id": "c20",
+      "name": "Stagiaire 1 (Paris)",
+      "site": "paris",
+      "salary": [
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700
+      ]
+    },
+    {
+      "id": "c21",
+      "name": "Stagiaire 2 (Paris)",
+      "site": "paris",
+      "salary": [
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700
+      ]
+    },
+    {
+      "id": "c22",
+      "name": "Stagiaire 3 (Paris)",
+      "site": "paris",
+      "salary": [
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700
+      ]
+    },
+    {
+      "id": "c23",
+      "name": "Stagiaire 4 (Paris)",
+      "site": "paris",
+      "salary": [
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700,
+        700
+      ]
+    },
+    {
+      "id": "c24",
+      "name": "Stagiaire (Saint-Ouen, 0.5 ETP, depuis avril)",
+      "site": "saintOuen",
+      "salary": [
+        0,
+        0,
+        0,
+        350,
+        350,
+        350,
+        350,
+        350,
+        350,
+        350,
+        350,
+        350
+      ]
+    }
+  ],
+  "groupExtras": [
+    {
+      "id": "x1",
+      "label": "France Travail",
+      "annual": 55000
+    },
+    {
+      "id": "x2",
+      "label": "Apsys",
+      "annual": 20000
+    }
+  ],
+  "note": "Recalage GL + masse salariale sur fiches de paie jan-nov 2026 (16 salariés), décembre après départs du 30/11 (Bykov, Habib, Klis, Delaporte)."
+}
