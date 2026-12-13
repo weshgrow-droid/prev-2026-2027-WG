@@ -121,6 +121,7 @@ function p26x(c,ref){ // explicit 2026 tariff of the client's gamme (null if the
   if(!c.g26) return p.base;
   const v=p.tar[c.g26]; return v===undefined?null:v;
 }
+function p26c(c,ref){const v=p26x(c,ref);if(v!=null)return v;const b=c.vol[ref];if(b&&b[0]>0&&b[1]>0)return b[1]<1.5?Math.round(b[1]*1000)/1000:Math.round(b[1]*100)/100;return null} // sans prix dans sa gamme : prix moyen facturé en 2026
 function p26(c,ref){const v=p26x(c,ref);if(v!=null)return v;const p=PR[ref];return p?p.base:null}
 function p26imp(c,ref,act){const v=p26x(c,ref);return (v==null||v==='X')?act:v}
 function fmtOf(ref){if(ref.startsWith('AUTRES-'))return ref.endsWith('FL')?'Fleurs':ref.slice(7);return PR[ref]?PR[ref].fmt:'S'}
@@ -143,7 +144,7 @@ function price27(c,ref,depth=0){ // client (or group if c is null + gid) 2027 pr
     if(P0&&!KEEP.has(ref)&&P0.comp.length&&depth<3&&P0.comp.every(x=>PR[x[0]])){ // colis / mix : calculés depuis les barquettes
       if(P0.comp.length===1){const u=price27(c,P0.comp[0][0],depth+1);if(typeof u==='number')return r2(u*P0.comp[0][1])}
       else{const v0=p26x(c,ref);let a0=0,b0=0,ok=true;for(const [r,n] of P0.comp){const o=p26x(c,r),nn=price27(c,r,depth+1);if(typeof o!=='number'||typeof nn!=='number'){ok=false;break}a0+=o*n;b0+=nn*n}if(ok&&typeof v0==='number'&&a0)return r2(v0*b0/a0)}}
-    const v=p26x(c,ref);if(v==null||v==='X')return v;const k=pctFor(setting(c),ref);return k?r2(v*(1+k)):v}
+    const v=p26c(c,ref);if(v==null||v==='X')return v;const k=pctFor(setting(c),ref);return k?r2(v*(1+k)):v}
   const st=setting(c);
   if(ref.startsWith('AUTRES-')){const v=c?p26(c,ref):groupBase(gid,ref);return v==null||v==='X'?null:r2(v*(1+pctFor(st,ref)))}
   const p=PR[ref]; if(!p) return null;
@@ -249,20 +250,23 @@ function ctlBlock(st,label){
   <div style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mut)">Par format<div style="display:flex;gap:10px">${FMTS.map(f=>`<label class="pct" style="font-weight:400;color:var(--ink);flex-direction:row">${f}<input type="text" data-pf="${f}" value="${p[f]}">%</label>`).join('')}</div></div>`;
 }
 function varTable(owner,st){
+  const GR=new Set(gridRefs().map(r=>PR[r].comp.length===1&&!KEEP.has(r)?PR[r].comp[0][0]:r));
   // rows = refs with volume in the scope + all unit refs of products
   const cs=owner.kind==='group'?D.clients.filter(c=>c.group===owner.id):[CL[owner.id]];
   const units={};cs.forEach(c=>{for(const [r,[q]] of Object.entries(c.vol))units[r]=(units[r]||0)+q});
   let refs=new Set(Object.keys(units));
   D.products.filter(p=>!p.comp.length&&p.sect!=='METRO'&&p.online).forEach(p=>refs.add(p.ref));refs=new Set([...refs].filter(r=>!(PR[r]&&PR[r].comp.length)));
+  if(owner.kind==='client')GR.forEach(r=>{if(PR[r]&&!PR[r].comp.length&&PR[r].sect!=='METRO')refs.add(r)});
   if(owner.id==='METRO'||(owner.kind==='client'&&CL[owner.id].group==='METRO')) D.products.filter(p=>p.sect==='METRO').forEach(p=>refs.add(p.ref));
   let rows=[...refs].filter(r=>UI.fmt==='Tous'||fmtOf(r)===UI.fmt).map(ref=>{
     let a=0,b=0;cs.forEach(c=>{const v=c.vol[ref];if(!v)return;let o=p26imp(c,ref,v[1]);let n=price27(c,ref);if(n==null||n==='X')n=o*(1+pctFor(setting(c),ref));a+=v[0]*o;b+=v[0]*n});
     const gid=owner.kind==='group'?owner.id:CL[owner.id].group;
     const c0=owner.kind==='client'?CL[owner.id]:null;
-    const old=c0?p26(c0,ref):(gid==='A CLASSER'?null:base26Group(gid,ref));
+    const old=c0?p26c(c0,ref):(gid==='A CLASSER'?null:base26Group(gid,ref));
     const nw=price27(c0,ref);ZERO=true;const bs=price27(c0,ref);ZERO=false;
-    return {ref,u:units[ref]||0,old,nw,bs,imp:b-a,man:st.over[ref]!=null};
-  }).filter(r=>r.u>0||(r.old!=null&&r.old!=='X'));
+    const fx=c0&&c0.fix&&c0.fix[ref]!=null;
+    return {ref,u:units[ref]||0,old,nw,bs,imp:b-a,man:st.over[ref]!=null,fx};
+  }).filter(r=>r.u>0||(r.old!=null&&r.old!=='X')||r.fx||(owner.kind==='client'&&GR.has(r.ref)&&r.old!=='X'));
   rows.sort((x,y)=>y.imp-x.imp||y.u-x.u||x.ref.localeCompare(y.ref));
   const lab=ref=>ref.startsWith('AUTRES-')?'Autres variétés (non détaillées)':PR[ref].label;
   const tot=rows.reduce((s,r)=>s+r.imp,0);
@@ -270,8 +274,8 @@ function varTable(owner,st){
   return `<div class="tw"><table><thead><tr><th class="l">Variété</th><th>Unités 2026</th><th>Prix 2026</th><th>Hausse</th><th>Prix 2027</th><th>Impact</th></tr></thead><tbody>${rows.map(r=>{
     const f=fmtOf(r.ref);const pc=st.over[r.ref]!=null?st.over[r.ref]:st.pct[f];
     const real=(typeof r.old==='number'&&typeof r.nw==='number'&&r.old)?(r.nw/r.old-1):null;
-    return `<tr><td class="l"><span class="f ${f}">${f}</span>${esc(lab(r.ref))} <span class="mut" style="font-size:11px">${r.ref.startsWith('AUTRES')?'':esc(r.ref)}</span></td><td>${r.u?fn(r.u):'<span class="mut">—</span>'}</td><td class="mut">${fe(r.old,typeof r.old==='number'&&r.old<1.5?3:2)}</td><td>${ro?'':(r.ref.startsWith('AUTRES')||PR[r.ref]&&PR[r.ref].comp.length?`<span class="mut">${real==null?'':fp(real)}</span>`:`${r.man?'<span class="tag hg">modifié</span> ':''}<input type="text" class="${r.man?'man':''}" data-ov="${esc(r.ref)}" value="${pc}"> %`)}</td><td><b>${fe(r.nw)}</b>${real!=null&&Math.abs(real-pc/100)>0.005&&!ro?` <span class="mut" style="font-size:11px">(${fp(real)})</span>`:''}</td><td><b>${r.u?(r.imp>=0?'+':'')+fn(r.imp)+' €':''}</b></td></tr>`}).join('')}</tbody><tfoot><tr><td class="l">Total (${rows.length} lignes)</td><td></td><td></td><td></td><td></td><td>${(tot>=0?'+':'')+fn(tot)} €</td></tr></tfoot></table></div>
-  <p class="note">Herbes : prix inchangés pour tous les clients. Seules les barquettes unitaires sont affichées : les volumes des colis et mix sont convertis en barquettes, et les prix des colis sont calculés automatiquement (prix de la barquette × nombre de barquettes ; mix : même hausse que leurs barquettes). Entre parenthèses : la hausse réelle quand l'arrondi au centime l'écarte du %. Une variété modifiée à la main garde son % si la hausse globale change.</p>`;
+    return `<tr><td class="l"><span class="f ${f}">${f}</span>${esc(lab(r.ref))} <span class="mut" style="font-size:11px">${r.ref.startsWith('AUTRES')?'':esc(r.ref)}</span></td><td>${r.u?fn(r.u):'<span class="mut">—</span>'}</td><td class="mut">${fe(r.old,typeof r.old==='number'&&r.old<1.5?3:2)}</td><td>${ro?'':(r.ref.startsWith('AUTRES')||PR[r.ref]&&PR[r.ref].comp.length?`<span class="mut">${real==null?'':fp(real)}</span>`:(r.fx||(owner.kind==='client'&&r.old==null)?`<span class="mut">${r.fx?(real==null?'nouveau':fp(real)):'pas de prix 2026'}</span>`:`${r.man?'<span class="tag hg">modifié</span> ':''}<input type="text" class="${r.man?'man':''}" data-ov="${esc(r.ref)}" value="${pc}"> %`))}</td><td>${owner.kind==='client'&&!r.ref.startsWith('AUTRES')&&!(PR[r.ref]&&PR[r.ref].comp.length)&&r.old!=='X'?`${r.fx?'<span class="tag hg">prix saisi</span> ':''}<input type="text" style="width:76px" class="${r.fx?'man':''}" data-fix="${esc(r.ref)}" value="${r.fx?String(r.nw).replace('.',','):''}" placeholder="${typeof r.nw==='number'?r.nw.toFixed(r.nw<1.5?3:2).replace('.',','):'à saisir'}"> €`:`<b>${fe(r.nw)}</b>`}${!r.fx&&real!=null&&Math.abs(real-pc/100)>0.005&&!ro?` <span class="mut" style="font-size:11px">(${fp(real)})</span>`:''}</td><td><b>${r.u?(r.imp>=0?'+':'')+fn(r.imp)+' €':''}</b></td></tr>`}).join('')}</tbody><tfoot><tr><td class="l">Total (${rows.length} lignes)</td><td></td><td></td><td></td><td></td><td>${(tot>=0?'+':'')+fn(tot)} €</td></tr></tfoot></table></div>
+  <p class="note">Herbes : prix inchangés pour tous les clients. Seules les barquettes unitaires sont affichées : les volumes des colis et mix sont convertis en barquettes, et les prix des colis sont calculés automatiquement (prix de la barquette × nombre de barquettes ; mix : même hausse que leurs barquettes). Entre parenthèses : la hausse réelle quand l'arrondi au centime l'écarte du %. Une variété modifiée à la main garde son % si la hausse globale change. Prix 2027 : laisse vide pour appliquer le %, ou tape directement un prix (il remplace le % pour cette variété ; efface-le pour revenir au %).</p>`;
 }
 function fmtBar(){return `<div class="fmt">${['Tous',...FMTS].map(f=>`<button class="${UI.fmt===f?'on':''}" data-fmt="${f}">${f}</button>`).join('')}</div>`}
 function groupPage(){
@@ -290,7 +294,7 @@ function gridRefs(){const s=[];for(const t of TPL){if(t[0]==='h')continue;s.push
 function peerMedian(c,ref){const v=D.clients.filter(x=>x!==c&&x.type===c.type).map(x=>{const o=p26x(x,ref);return typeof o==='number'?price27(x,ref):null}).filter(x=>typeof x==='number');if(!v.length)return null;const m=median(v);return m<1.5?Math.round(m*1000)/1000:Math.round(m*100)/100}
 function missingRefs(c){return [...document.querySelectorAll('[data-fix]')].map(i=>i.dataset.fix)}
 function missingBlock(c){
-  const fx=c.fix||{};const U=r=>PR[r].comp.length===1&&!KEEP.has(r)?PR[r].comp[0][0]:r;const refs=gridRefs().filter(r=>{const p=PR[r];if(p.comp.length>1&&!KEEP.has(r))return false;const u=U(r);return fx[r]!=null||fx[u]!=null||(()=>{const o=p26x(c,u);return o==null})()}).map(U);
+  const fx=c.fix||{};const U=r=>PR[r].comp.length===1&&!KEEP.has(r)?PR[r].comp[0][0]:r;const refs=gridRefs().filter(r=>{const p=PR[r];if(p.comp.length>1&&!KEEP.has(r))return false;const u=U(r);return fx[r]!=null||fx[u]!=null||p26c(c,u)==null}).map(U);
   const list=[...new Set(refs)].filter(r=>PR[r]);if(!list.length)return '';
   const row=r=>{const m=peerMedian(c,r),v=c.vol[r];const lastP=v&&v[0]?v[1]:null;return `<tr><td class="l"><span class="f ${fmtOf(r)}">${fmtOf(r)}</span>${esc(PR[r].label)} <span class="mut" style="font-size:11px">${esc(r)}</span></td><td class="mut">${v?fn(v[0])+' u. à '+fe(lastP):'—'}</td><td class="mut">${m!=null?fe(m,m<1.5?3:2):'—'}</td><td>${p26x(c,r)==='X'?'<span class="mut">non disponible (X)</span>':`<input type="text" class="${fx[r]!=null?'man':''}" data-fix="${esc(r)}" value="${fx[r]!=null?String(fx[r]).replace('.',','):''}" placeholder="${m!=null?String(m).replace('.',','):''}"> €`}</td></tr>`};
   const nEmpty=list.filter(r=>fx[r]==null&&p26x(c,r)!=='X').length;
@@ -480,7 +484,7 @@ document.addEventListener('change',e=>{
   if(t.hasAttribute('data-glob')){const v=pnum(t.value);if(v!=null)mut(d=>{const o=tgt(d);if(o)FMTS.forEach(f=>o.pct[f]=v)});return}
   if(t.dataset.pf){const v=pnum(t.value),f=t.dataset.pf;if(v!=null)mut(d=>{const o=tgt(d);if(o)o.pct[f]=v});return}
   if(t.dataset.fix){const ref=t.dataset.fix,v=pnum(t.value);mut(d=>{const o=tgt(d);if(!o)return;o.fix=o.fix||{};if(v==null||!(v>0))delete o.fix[ref];else o.fix[ref]=v});return}
-  if(t.dataset.ov){const ref=t.dataset.ov,v=pnum(t.value);mut(d=>{const o=tgt(d);if(!o)return;const f=fmtOf(ref);if(v==null||v===o.pct[f])delete o.over[ref];else o.over[ref]=v});return}
+  if(t.dataset.ov){const ref=t.dataset.ov,v=pnum(t.value);mut(d=>{const o=tgt(d);if(!o)return;const f=fmtOf(ref);if(o.fix)delete o.fix[ref];if(v==null||v===o.pct[f])delete o.over[ref];else o.over[ref]=v});return}
 });
 let typT=null;document.addEventListener('input',e=>{const t=e.target;if(t.matches('[data-pf],[data-ov],[data-glob],[data-fix]')){clearTimeout(typT);typT=setTimeout(()=>{const sel=t.hasAttribute('data-glob')?'[data-glob]':t.dataset.pf?`[data-pf="${t.dataset.pf}"]`:t.dataset.fix?`[data-fix="${t.dataset.fix}"]`:`[data-ov="${t.dataset.ov}"]`;t.dataset.done=t.value;t.dispatchEvent(new Event('change',{bubbles:true}));const n=$(sel);if(n){n.focus();const l=n.value.length;try{n.setSelectionRange(l,l)}catch(_){}}},700);return}
   if(e.target.id==='q'){UI.q=e.target.value;const pos=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(pos,pos)}});
