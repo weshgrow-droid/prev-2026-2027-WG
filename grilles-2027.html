@@ -60,6 +60,7 @@ th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;whit
 thead th{font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;background:#FAFAF8;position:sticky;top:0}
 th.l,td.l{text-align:left;white-space:normal}
 tfoot td{border-top:1.5px solid var(--ink);border-bottom:0;font-weight:700}
+table.ctrl tr.sh td{background:#F3F2EC}table.ctrl tr.warn td{background:#FBEFE6}table.ctrl tr.diff td{background:#FFF7DD}
 td input{width:62px;text-align:right;padding:4px 6px;border:1px solid #D7D9D4;border-radius:6px;background:#fff}
 td input.man{border-color:#E0A526;background:#FFFBEF}
 .f{font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:4px;margin-right:6px}
@@ -113,14 +114,20 @@ function explodeVol(vol,P){ // colis et mix → barquettes unitaires
     for(const [r,qq] of parts){const x=out[r]||(out[r]=[0,0]);x[1]+=pr*q*qq/tq;x[0]+=qq}}
   const v={};for(const [r,[q,a]] of Object.entries(out))if(q>0)v[r]=[Math.round(q*100)/100,Math.round(a/q*10000)/10000];return v}
 function migrate(){const P={};D.products.forEach(p=>P[p.ref]=p);D.clients=D.clients.filter(c=>c.type!=='restaurant'&&c.id!=='traiteurs-autres');D.clients.forEach(c=>{if(c.vol&&c.vol['PIOR-S']){const k=c.type==='metro'?'*238422':'SALPEA-110GR';const [q,pr]=c.vol['PIOR-S'];const x=c.vol[k]||[0,0];const nq=x[0]+q/4;c.vol[k]=[Math.round(nq*100)/100,Math.round((x[0]*x[1]+q*pr)/nq*10000)/10000];delete c.vol['PIOR-S']}if(Object.keys(c.vol||{}).some(r=>!KEEP.has(r)&&P[r]&&P[r].comp&&P[r].comp.length))c.vol=explodeVol(c.vol,P);if(!c.pct){const g=(D.groups||[]).find(x=>x.id===c.group)||{pct:{XS:0,S:0,Fleurs:0},over:{}};const s=c.own||g;c.pct={...s.pct};c.over={...(s.over||{})}}if(!c.over)c.over={};delete c.own})}
-function index(){migrate();PR={};D.products.forEach(p=>PR[p.ref]=p);CL={};D.clients.forEach(c=>CL[c.id]=c);GR={};D.groups.forEach(g=>GR[g.id]=g);cache={}}
+let COLOF={};
+function index(){migrate();PR={};D.products.forEach(p=>PR[p.ref]=p);COLOF={};D.products.forEach(p=>{if(p.comp.length===1&&!KEEP.has(p.ref))(COLOF[p.comp[0][0]]=COLOF[p.comp[0][0]]||[]).push(p)});CL={};D.clients.forEach(c=>CL[c.id]=c);GR={};D.groups.forEach(g=>GR[g.id]=g);cache={}}
 let cache={};
-function p26x(c,ref){ // explicit 2026 tariff of the client's gamme (null if the gamme has no price)
-  if(ref.startsWith('AUTRES-')) return c.vol[ref]?c.vol[ref][1]:null;
-  const p=PR[ref]; if(!p) return null;
-  if(!c.g26) return p.base;
-  const v=p.tar[c.g26]; return v===undefined?null:v;
+function p26src(c,ref){ // prix 2026 du client et sa source : grille 2026 (Google Sheets) > gamme Panier Local > colis de la gamme / qté > prix de base Panier Local
+  if(ref.startsWith('AUTRES-')) return [c.vol[ref]?c.vol[ref][1]:null,'facturé'];
+  const p=PR[ref]; if(!p) return [null,null];
+  const g=G26.clients&&G26.clients[c.id]; if(g&&ref in g) return [g[ref],'grille'];
+  if(!c.g26) return [p.base,'base'];
+  const v=p.tar[c.g26]; if(v!==undefined) return [v,'panier'];
+  for(const q of COLOF[ref]||[]){const w=q.tar[c.g26];if(typeof w==='number')return [Math.round(w/q.comp[0][1]*10000)/10000,'colis'];if(w==='X')return ['X','panier']}
+  return [p.base,'base'];
 }
+function p26x(c,ref){return p26src(c,ref)[0]}
+function p26pl(c,ref){const p=PR[ref];if(!p)return null;if(!c.g26)return p.base;const v=p.tar[c.g26];if(v!==undefined)return v;for(const q of COLOF[ref]||[]){const w=q.tar[c.g26];if(typeof w==='number')return Math.round(w/q.comp[0][1]*10000)/10000}return null}
 function p26c(c,ref){const v=p26x(c,ref);if(v!=null)return v;const b=c.vol[ref];if(b&&b[0]>0&&b[1]>0)return b[1]<1.5?Math.round(b[1]*1000)/1000:Math.round(b[1]*100)/100;return null} // sans prix dans sa gamme : prix moyen facturé en 2026
 function p26(c,ref){const v=p26x(c,ref);if(v!=null)return v;const p=PR[ref];return p?p.base:null}
 function p26imp(c,ref,act){const v=p26x(c,ref);return (v==null||v==='X')?act:v}
@@ -144,7 +151,7 @@ function price27(c,ref,depth=0){ // client (or group if c is null + gid) 2027 pr
     if(P0&&!KEEP.has(ref)&&P0.comp.length&&depth<3&&P0.comp.every(x=>PR[x[0]])){ // colis / mix : calculés depuis les barquettes
       if(P0.comp.length===1){const u=price27(c,P0.comp[0][0],depth+1);if(typeof u==='number')return r2(u*P0.comp[0][1])}
       else{const v0=p26x(c,ref);let a0=0,b0=0,ok=true;for(const [r,n] of P0.comp){const o=p26x(c,r),nn=price27(c,r,depth+1);if(typeof o!=='number'||typeof nn!=='number'){ok=false;break}a0+=o*n;b0+=nn*n}if(ok&&typeof v0==='number'&&a0)return r2(v0*b0/a0)}}
-    const v=p26c(c,ref);if(v==null||v==='X')return v;const k=pctFor(setting(c),ref);return k?r2(v*(1+k)):v}
+    const v=p26c(c,ref);if(v==null||v==='X')return v;const k=pctFor(setting(c),ref);if(!k)return v;const w=v*(1+k);return w<1.5?Math.round((w+1e-9)*1000)/1000:r2(w)} // barquettes XS au millième, le reste au centime
   const st=setting(c);
   if(ref.startsWith('AUTRES-')){const v=c?p26(c,ref):groupBase(gid,ref);return v==null||v==='X'?null:r2(v*(1+pctFor(st,ref)))}
   const p=PR[ref]; if(!p) return null;
@@ -174,6 +181,8 @@ function gammeMap(){if(cache.gm)return cache.gm;const by={};D.clients.forEach(c=
   return cache.gm=m}
 function gammeCode(c){return gammeMap()[c.id]}
 // ---------- Drive partagé ----------
+const G26_ID='1aKQCVgxViIL0tyEz-bvqk7hK3SoR_GXI'; // weshgrow-grilles-2026-reference.json : tarifs des grilles 2026 (Google Sheets) par client
+let G26={clients:{},_src:{}},G26err='';
 const FILE_ID='1BaP2KPlO7Cf0DNJ-UY9X5Bc62g2Vkba2'; // weshgrow-grilles-2027.json (Drive de loweshgrow@gmail.com, partagé avec l'équipe)
 const CLIENT_ID='930336176315-nstjh090aro6a4h14iomo1usodva888s.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive';
@@ -205,8 +214,9 @@ async function connected(r){
   token=r.access_token;
   try{const u=await (await fetch('https://www.googleapis.com/oauth2/v2/userinfo',{headers:{Authorization:'Bearer '+token}})).json();email=u.email||'';try{sessionStorage.setItem('wgEmail',email)}catch(e){}
     $('#app').innerHTML='<div class="drop"><h2>Chargement des données…</h2></div>';
+    try{G26=await (await api(`https://www.googleapis.com/drive/v3/files/${G26_ID}?alt=media&supportsAllDrives=true`)).json();if(!G26.clients)throw new Error('format')}catch(e){G26={clients:{},_src:{}};G26err='Grilles 2026 de référence non chargées ('+e.message+') : les prix 2026 viennent de Panier Local.'}
     const x=await readRemote();D=x.data;version=x.version;if(!D.products){D=null;authErr='Le fichier partagé est vide : importe grilles2027-data.json avec « Ouvrir… ».'}else index();
-    setSync('Synchronisé Drive');render();
+    setSync(G26err||'Synchronisé Drive',!!G26err);render();
   }catch(e){token=null;authErr=/40[34]/.test(e.message)?'Ce compte ('+email+') n’a pas accès au fichier partagé weshgrow-grilles-2027.json. Demande à Laurent de te le partager.':'Erreur : '+e.message;render()}
 }
 function login(){authErr='';if(!window.google||!google.accounts){authErr='Google n’est pas encore chargé, réessaie dans un instant.';return render()}
@@ -302,6 +312,33 @@ function missingBlock(c){
   <div style="display:flex;gap:8px">${nEmpty?`<button class="btn" data-act="fixMedian">Remplir les ${nEmpty} vides avec les médianes</button>`:''}${Object.keys(fx).length?`<button class="btn sm" data-act="fixClear">Effacer les prix saisis</button>`:''}</div></div>
   <div class="tw"><table><thead><tr><th class="l">Produit</th><th>Acheté en 2026</th><th>Médiane 2027 des autres</th><th>Prix 2027</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div></section>`;
 }
+function controlRows(c){
+  const R=[];let sec='';const SN=['XS','Coupées','S'];let hi=-1;
+  const push=(lib,fmt,ref,div,n)=>{const s=p26src(c,ref);let o=s[0],nw=price27(c,ref);if(div){if(typeof o==='number')o=o/div;if(typeof nw==='number')nw=nw/div}
+    let pl=p26pl(c,ref);if(div&&typeof pl==='number')pl=pl/div;
+    R.push({sec,lib,fmt,ref,src:s[1],o,nw,pl,n,pct:typeof o==='number'&&typeof nw==='number'&&o?nw/o-1:null,bought:!!(c.vol[ref]||(PR[ref]&&PR[ref].comp.some(x=>c.vol[x[0]])))})};
+  for(const t of TPL){if(t[0]==='h'){hi++;sec=SN[hi];continue}
+    if(t[0]==='c'){push(t[2],t[4],t[3],0,t[5]);continue}
+    const [k,code,lib,ref,div]=t;push([code,lib].filter(Boolean).join(' '),k==='xs'?'barquette hollandaise':'barquette producteur',ref,div,k==='xs'?16:8)}
+  sec='Fleurs';FLT.forEach(([lib,fmt,ref,n])=>push(lib,fmt,ref,0,n||null));
+  return R;
+}
+const SRCL={grille:'grille 2026',panier:'Panier Local',colis:'Panier Local (colis)',base:'prix de base',facturé:'facturé'};
+function controlTable(c,print){
+  const R=controlRows(c);const f=(v,d)=>v==null?'—':v==='X'?'X':(typeof v==='number'?v.toFixed(d??(v<1.5?3:2)).replace('.',',')+' €':'—');
+  const nBase=R.filter(r=>r.src==='base').length,nDiff=R.filter(r=>r.src==='grille'&&typeof r.pl==='number'&&typeof r.o==='number'&&Math.abs(r.pl-r.o)>0.006).length,nPL=R.filter(r=>r.src==='grille'&&r.pl==null).length;
+  let cur='';
+  const rows=R.map(r=>{const h=r.sec!==cur?(cur=r.sec,`<tr class="sh"><td class="l" colspan="9"><b>${esc(r.sec)}</b></td></tr>`):'';
+    const warn=r.src==='base'?'warn':(r.src==='grille'&&typeof r.pl==='number'&&typeof r.o==='number'&&Math.abs(r.pl-r.o)>0.006?'diff':'');
+    return h+`<tr class="${warn}"><td class="l">${esc(r.lib)} <span class="mut" style="font-size:10px">${esc(r.ref)}</span>${r.bought?'':' <span class="mut" style="font-size:10px">· pas acheté</span>'}</td><td class="l mut" style="font-size:11px">${esc(r.fmt||'')}</td>
+    <td>${f(r.o)}</td><td class="l" style="font-size:11px">${r.src==='base'?'<b style="color:#B4531F">⚠ prix de base</b>':esc(SRCL[r.src]||'')}</td>
+    <td class="mut" style="font-size:11px">${r.src==='grille'?(r.pl==null?'absent':(Math.abs(r.pl-(r.o||0))>0.006?`<b style="color:#B4531F">${f(r.pl)}</b>`:'=')):''}</td>
+    <td>${r.pct==null?'':fp(r.pct)}</td><td><b>${f(r.nw)}</b></td><td class="mut">${r.n&&typeof r.o==='number'?f(r.o*r.n,2):''}</td><td>${r.n&&typeof r.nw==='number'?'<b>'+f(r.nw*r.n,2)+'</b>':''}</td></tr>`}).join('');
+  const src=G26._src&&G26._src[c.id];
+  return `<div class="note" style="margin:4px 0 10px">Source des prix 2026 : ${src?`<b>${esc(src)}</b> (complété par Panier Local pour les variétés absentes de la grille)`:'<b>pas de grille 2026 pour ce client</b> : prix de sa gamme Panier Local, sinon prix de base Panier Local'}.
+  ${nBase?` <b style="color:#B4531F">${nBase} prix de base (prix restaurant) à vérifier.</b>`:''}${nDiff?` <b style="color:#B4531F">${nDiff} écart(s) entre la grille 2026 et Panier Local.</b>`:''}${nPL?` ${nPL} variété(s) de la grille absentes de sa gamme Panier Local.`:''}</div>
+  <div class="tw"><table class="ctrl" style="font-size:12.5px"><thead><tr><th class="l">Variété</th><th class="l">Format</th><th>Unité 2026</th><th class="l">Source 2026</th><th>Panier Local</th><th>Hausse</th><th>Unité 2027</th><th>Colis 2026</th><th>Colis 2027</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 function clientPage(){
   const c=CL[UI.sel.id],x=clientImpact(c),st=setting(c);
   const ro=false;
@@ -313,6 +350,7 @@ function clientPage(){
   <p class="note">Prix 2027 = prix 2026 du client × (1 + %), arrondi au centime. Les herbes ne sont pas concernées : leurs prix restent inchangés.${c.g26!==undefined&&gammeCode(c)!==c.g26?` <b>Ce client n’a pas les mêmes % que les autres clients de la gamme ${esc(c.g26||'de base')} : il aura sa propre gamme ${esc(gammeCode(c))}.</b>`:''}</p>
   <div class="row">${fmtBar()}</div>
   ${varTable({kind:'client',id:c.id},st)}</section>
+  <section class="card"><div class="row"><div><h3>Contrôle de la grille : 2026 → 2027</h3><div class="note">Toutes les variétés de la grille, dans l’ordre du PDF, achetées ou non.</div></div><button class="btn" data-act="pdfCtrl">PDF de contrôle</button></div>${controlTable(c)}</section>
   ${missingBlock(c)}
   <section class="card"><h3>Fiches Panier Local rattachées</h3><div class="tw"><table><thead><tr><th class="l">Référence</th><th class="l">Nom</th><th>Gamme 2026</th><th>Gamme 2027</th></tr></thead><tbody>${c.members.map(m=>`<tr><td class="l mut">${esc(m[0])}</td><td class="l">${esc(m[1])}</td><td>${esc(m[2]||'—')}</td><td><b>${esc(gammeCode(c)||'—')}</b></td></tr>`).join('')}</tbody></table></div></section>`;
 }
@@ -419,7 +457,7 @@ function renderExports(){
 }
 
 // ---------- PDF grid (Charraire model) ----------
-const TPL=[['h','MICRO-POUSSES VIVANTES'],...[['ACLLA','TAGETE FRANCAISE','MGFR-XS'],['AFFILA','PETIT POIS','PISSXS'],['ATSINA','HYSOPE ATSINA','HYAN-XS'],['BASIL','BASILIC GENOVESE','BASG-XS16',16],['BORAGE','','BOBLXS'],['DAIKON','RADIS VERT','RADA-XS'],['GOA','CORIANDRE','COSP-XS'],['MELISSA','MELISSE','MECIXS'],['MUSTARD','SOON','MUVE-XS'],['PERSINETTE','','PEFA'],['SAKURA','RADIS POURPRE','RARI-XS'],['SHISO ROUGE','','SHREXS'],['SHISO VERT','','SHVEXS'],['SCARLET','AMARANTE','AMPU-XS'],['TAHOON','CEDRELE','CEDR-XS'],['VENE','OSEILLE VENE','OSRLXS'],['ZORI','CAPUCINE','NAIN-XS'],['SHIZO MIX','','SHISOLMIXXS',16],['ZAKURA MIX','','ZAKURALMIXXS',16]].map(x=>['xs',...x]),
+const TPL=[['h','MICRO-POUSSES VIVANTES'],...[['ACLLA','TAGETE FRANCAISE','MGFR-XS'],['AFFILA','PETIT POIS','PISSXS'],['ATSINA','HYSOPE ATSINA','HYAN-XS'],['BASIL','BASILIC GENOVESE','BASG-XS'],['BORAGE','','BOBLXS'],['DAIKON','RADIS VERT','RADA-XS'],['GOA','CORIANDRE','COSP-XS'],['MELISSA','MELISSE','MECIXS'],['MUSTARD','SOON','MUVE-XS'],['PERSINETTE','','PEFA'],['SAKURA','RADIS POURPRE','RARI-XS'],['SHISO ROUGE','','SHREXS'],['SHISO VERT','','SHVEXS'],['SCARLET','AMARANTE','AMPU-XS'],['TAHOON','CEDRELE','CEDR-XS'],['VENE','OSEILLE VENE','OSRLXS'],['ZORI','CAPUCINE','NAIN-XS'],['SHIZO MIX','','SHISOLMIXXS',16],['ZAKURA MIX','','ZAKURALMIXXS',16]].map(x=>['xs',...x]),
 ['h','MICRO-POUSSES COUPEES'],['c','','SALAD PEA','SALPEA-110GR','boite 110 grs',4],['c','','OXALIS POUPRE','OXAP-S','boite 20 grs env.',24],['h','MICRO-POUSSES VIVANTES'],
 ...[['ACLLA','TAGETE FRANCAISE','MGFR-S'],['AFFILA','PETIT POIS','PISS-S'],['ATSINA','HYSOPE ATSINA','HYAN-S'],['BASIL','BASILIC GENOVESE','BASG-S'],['BORAGE','','BOBL-S'],['DAIKON','RADIS VERT','RASA-S'],['GOA','CORIANDRE','COSP-S'],['MELISSA','MELISSE','MECI-S'],['MUSTARD','','MURC-S'],['PERSINETTE','','PEFI-S'],['SAKURA','RADIS POURPRE','RARI-S'],['SHISO ROUGE','','SHRE-S'],['SHISO VERT','','SHVE-S'],['SCARLET','AMARANTE','AMPU-S'],['TAHOON','CEDRELE','CEDR-S'],['VENE','OSEILLE VENE','OSVR-S'],['ZORI','CAPUCINE','NAAM-S'],['SHIZO MIX','','SHIZO-MIX2',8],['ZAKURA MIX','','ZAKURA-MIX1',8],['','CAROTTE','CAJD-S'],['','ESTRAGON MEXICAIN','EMEX-S'],['OLYMPIA','FENOUIL BRONZE','FEBO-S'],['MOTTI','LIVÈCHE','LIVE-S'],['','MENTHE MICRO','MINTX'],['MIZUNA','VERT','MIZU-C'],['BICOLOR MUSTARD','MOUTARDE MIX','FRILLY-S'],['WASABI MUSTARD','MOUTARDE','MUWA-S'],['','SAUGE','SGJD-S']].map(x=>['s',...x])];
 const FLT=[['FLEUR DE VIOLETTE TIGER EYE','boite 30 fleurs','AGQDHZRJ'],["FLEUR OEILLET DU POÈTE",'boite 15 fleurs','OCCM'],['FLEURS ALYSSON MARITIME','boite 30 bouquets','ALMA'],["FLEURS D'AGASTACHE",'boite 60 fleurs','FLAGAS'],['FLEURS DE BLEUET POLKA','boite 15 fleurs','BLCO'],['FLEURS DE TAGÈTE GRANDE','boite 10 fleurs','OIBO-F',18],['FLEURS DE VERVEINE','boite 15 fleurs','VOBS'],['FLEURS DE VIOLETTES ET PENSÉES','boite 30 fleurs','VCSO',30],['FLEURS DE MINI PÂQUERETTE','boite 25 fleurs','EKPR']];
@@ -463,6 +501,7 @@ document.addEventListener('click',e=>{
   if(a==='renameGroup'){const gid=UI.sel.id;const n=prompt('Nom affiché du groupe',GR[gid].label);if(n)mut(d=>{grp(d,gid).label=n.trim()})}
   if(a==='pdfClient'){const o=UI.pdf||(UI.pdf={xs:1,s:1,fl:1,co:1,hide:1});const dg=$('#dlg');dg.innerHTML=`<h3 style="margin:0 0 6px">Grille PDF · ${esc(CL[UI.sel.id].name)}</h3><p class="note">Sections à afficher :</p>${[['xs','Micro-pousses XS (barquette hollandaise)'],['s','Micro-pousses S (barquette producteur)'],['co','Micro-pousses coupées (salad pea, oxalis)'],['fl','Fleurs'],['hide','Masquer les produits sans prix']].map(([k,l])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0;font-size:14px"><input type="checkbox" data-pdfopt="${k}" ${o[k]?'checked':''}> ${l}</label>`).join('')}<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-act="dlgClose">Annuler</button><button class="btn pri" data-act="pdfGo">Générer le PDF</button></div>`;dg.showModal()}
   if(a==='dlgClose')$('#dlg').close();
+  if(a==='pdfCtrl'){const c=CL[UI.sel.id];const w=window.open('','_blank');w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Controle grille ${esc(c.name).replace(/[\\/:*?"<>|]/g,'-')} 2026-2027</title><style>body{font:12px Arial,sans-serif;margin:12mm}h2{margin:0 0 4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:3px 6px;text-align:right}th{background:#eee}.l{text-align:left}.mut{color:#777}tr.sh td{background:#f3f3f0}tr.warn td{background:#FBEFE6}tr.diff td{background:#FFF7DD}.note{margin:6px 0}@page{size:A4 landscape;margin:8mm}</style></head><body><h2>Contrôle grille tarifaire ${esc(c.name)} — 2026 → 2027</h2>${controlTable(c,true)}<script>setTimeout(()=>print(),500)<\/script></body></html>`);w.document.close()}
   if(a==='fixMedian'){const id=UI.sel.id;const c0=CL[id];const add={};missingRefs(c0).forEach(r=>{if((c0.fix||{})[r]==null&&p26x(c0,r)!=='X'){const m=peerMedian(c0,r);if(m!=null)add[r]=m}});mut(d=>{const o=cli(d,id);if(!o)return;o.fix=Object.assign(o.fix||{},add)})}
   if(a==='fixClear'){const id=UI.sel.id;if(confirm('Effacer tous les prix saisis à la main pour ce client ?'))mut(d=>{const o=cli(d,id);if(o)o.fix={}})}
   if(a==='pdfGo'){const o={};document.querySelectorAll('[data-pdfopt]').forEach(i=>o[i.dataset.pdfopt]=i.checked?1:0);UI.pdf=o;$('#dlg').close();const c=CL[UI.sel.id];openGrids([[c,c.name]],o)}
