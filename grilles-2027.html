@@ -230,10 +230,11 @@ function render0(){
   if(!token||!D){$('#nav').innerHTML='';$('#hdrtot').innerHTML='';$('#app').innerHTML=`<div class="drop"><h2>Grilles tarifaires 2027</h2><p class="sub">Connecte-toi avec ton compte Google. Les données sont partagées sur le Drive (fichier <b>weshgrow-grilles-2027.json</b>) : chacun voit les modifications des autres.</p>${token&&!D?`<p><button class="btn pri" onclick="document.getElementById('file').click()">Importer grilles2027-data.json…</button></p>`:`<p><button class="btn pri" onclick="login()">Se connecter avec Google</button></p>`}${authErr?`<p style="color:#A33">${esc(authErr)}</p>`:''}</div>`;return}
   cache={};
   const nc=controls().length;
-  $('#nav').innerHTML=[['groupes','Clients'],['matrice','Vue d’ensemble'],['controles',`Contrôles Panier Local <span class="badge">${nc}</span>`],['exports','Exports']].map(([k,l])=>`<button class="${UI.tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+  $('#nav').innerHTML=[['groupes','Clients'],['resto','Restaurants'],['matrice','Vue d’ensemble'],['controles',`Contrôles Panier Local <span class="badge">${nc}</span>`],['exports','Exports']].map(([k,l])=>`<button class="${UI.tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
   const t=totalImpact();const nOk=D.clients.filter(c=>okState(c)==='ok').length;$('#hdrtot').innerHTML=`Total 2027 : <b>${(t.d>=0?'+':'')+fk(t.d)} · ${fp(t.d/t.ca26)}</b> · Validés <b>${nOk}/${D.clients.length}</b>`;
   if(UI.tab==='controles') return renderControls();
   if(UI.tab==='matrice') return renderMatrix();
+  if(UI.tab==='resto') return renderResto();
   if(UI.tab==='exports') return renderExports();
   if(UI.sel.kind!=='client'||!CL[UI.sel.id]){const f=D.clients.filter(c=>c.type===UI.type||(UI.type==='grossiste'&&c.type==='metro')).sort((x,y)=>clientImpact(y).ca26-clientImpact(x).ca26)[0];UI.sel={kind:'client',id:f.id}}
   $('#app').innerHTML=`<div class="wrap"><aside>${aside()}</aside><main>${clientPage()}</main></div>`;
@@ -358,6 +359,28 @@ function varTableRO(c){ // same table, inputs disabled (group settings)
   const st=setting(c);const h=varTable({kind:'client',id:c.id},st);return h.replace(/<input /g,'<input disabled ');
 }
 
+// ---------- restaurants : une seule grille (prix de base Panier Local) ----------
+function RESTO(d){return d.resto||(d.resto={pct:{XS:0,S:0,Fleurs:0},over:{},vol:{}})}
+const rnd27=w=>w<1.5?Math.round((w+1e-9)*1000)/1000:r2(w);
+function rPrice27(ref,dep=0){const p=PR[ref];if(!p)return null;const st=RESTO(D);
+  if(p.comp.length===1&&!KEEP.has(ref)&&dep<3){const u=rPrice27(p.comp[0][0],dep+1);return typeof u==='number'?r2(u*p.comp[0][1]):u}
+  if(p.comp.length>1&&!KEEP.has(ref)&&dep<3){let a0=0,b0=0;for(const [c,n] of p.comp){const o=PR[c]&&PR[c].base,b=rPrice27(c,dep+1);if(typeof o!=='number'||typeof b!=='number')return p.base;a0+=o*n;b0+=b*n}return a0?r2(p.base*b0/a0):p.base}
+  if(typeof p.base!=='number')return p.base;const k=pctFor(st,ref);return k?rnd27(p.base*(1+k)):p.base}
+function renderResto(){
+  const st=RESTO(D);const vol=st.vol||{};const only=UI.rOnly!==false;
+  const refs=new Set(Object.keys(vol).filter(r=>PR[r]));if(!only)D.products.forEach(p=>{if(!p.comp.length&&p.online&&p.sect!=='METRO'&&FMTS.includes(p.fmt))refs.add(p.ref)});
+  let rows=[...refs].filter(r=>FMTS.includes(fmtOf(r))&&!PR[r].comp.length).filter(r=>UI.fmt==='Tous'||fmtOf(r)===UI.fmt).map(r=>{const q=(vol[r]||[0,0])[0],act=(vol[r]||[0,0])[1],o=PR[r].base,n=rPrice27(r);return {r,q,ca:q*act,act,o,n,imp:typeof n==='number'&&typeof o==='number'?q*(n-o):0,man:st.over[r]!=null}}).sort((x,y)=>y.ca-x.ca||y.q-x.q);
+  let ca26=0,ca27=0;Object.entries(vol).forEach(([r,[q,act]])=>{if(!PR[r])return;ca26+=q*act;const o=PR[r].base,n=rPrice27(r);ca27+=q*act*(typeof n==='number'&&typeof o==='number'&&o?n/o:1)});
+  const tot=rows.reduce((s,x)=>s+x.imp,0);
+  $('#app').innerHTML=`<div style="padding:18px 24px"><section class="card"><div class="row"><div><div class="crumb">Restaurants</div><h2>Grille restaurants (tarif unique)</h2><div class="sub">Prix 2026 = prix de base Panier Local (colonne « Prix »). Volumes : ${esc(st.volSrc||'pas encore chargés — recharge l’export commandes dans Exports')}</div></div></div>
+  <div class="ctl" style="padding:0;background:none">${ctlBlock(st,'Hausse restaurants')}<div class="kpi"><div><small>CA 2026 restaurants</small><b>${fk(ca26)}</b></div><div><small>CA 2027</small><b>${fk(ca27)}</b></div><div><small>Impact</small><b class="${ca27-ca26>=0?'up':''}">${(ca27-ca26>=0?'+':'')+fk(ca27-ca26)} · ${ca26?fp(ca27/ca26-1):'—'}</b></div></div></div>
+  <p class="note">Prix 2027 = prix 2026 × (1 + %) ; barquettes XS au millième, le reste au centime. Les herbes ne changent pas. Les colis et mix suivent la hausse de leurs barquettes.</p>
+  <div class="row" style="justify-content:flex-start">${fmtBar()}<label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-ronly ${only?'checked':''}> Seulement les produits achetés</label></div>
+  <div class="tw"><table><thead><tr><th class="l">Variété</th><th>Unités 2026</th><th>CA 2026</th><th>Prix 2026</th><th>Hausse</th><th>Prix 2027</th><th>Impact</th></tr></thead><tbody>${rows.map(x=>{const f=fmtOf(x.r);const pc=x.man?st.over[x.r]:(st.pct[f]||0);const real=typeof x.n==='number'&&x.o?x.n/x.o-1:null;
+   return `<tr><td class="l"><span class="f ${f}">${f}</span>${esc(PR[x.r].label)} <span class="mut" style="font-size:11px">${esc(x.r)}</span></td><td>${x.q?fn(x.q):'<span class="mut">—</span>'}</td><td class="mut">${x.ca?fn(x.ca)+' €':''}</td><td class="mut">${fe(x.o,typeof x.o==='number'&&x.o<1.5?3:2)}${x.q&&Math.abs(x.act-x.o)>0.02?` <span style="font-size:10px" title="prix moyen réellement facturé">(fact. ${fe(x.act)})</span>`:''}</td>
+   <td>${x.man?'<span class="tag hg">modifié</span> ':''}<input type="text" class="${x.man?'man':''}" data-ov="${esc(x.r)}" value="${pc}"> %${real!=null&&Math.abs(real-pc/100)>0.005?` <span class="mut" style="font-size:11px">(${fp(real)})</span>`:''}</td><td><b>${fe(x.n,typeof x.n==='number'&&x.n<1.5?3:2)}</b></td><td><b>${x.q?(x.imp>=0?'+':'')+fn(x.imp)+' €':''}</b></td></tr>`}).join('')}</tbody>
+   <tfoot><tr><td class="l">Total (${rows.length} variétés)</td><td></td><td></td><td></td><td></td><td></td><td>${(tot>=0?'+':'')+fn(tot)} €</td></tr></tfoot></table></div></section></div>`;
+}
 // ---------- vue d'ensemble : clients en colonnes, produits en lignes ----------
 function renderMatrix(){
   const M=UI.mx||(UI.mx={fmt:'XS',val:'27',type:'all',bought:true});
@@ -410,14 +433,18 @@ function importOrders(text){
   if(iC<0||iP<0||iQ<0||iA<0){alert('Ce fichier n’est pas un export « commandes » de Panier Local.');return}
   const num=s=>parseFloat(String(s||'').replace(',','.'))||0;
   const ex=(ref,q)=>PR[ref]?[[ref,q]]:PR['*'+ref]?[['*'+ref,q]]:(MARSMAP[ref]||[]).map(([r,n])=>[r,q*n]);
+  const iG=ix('Gamme tarifaire client');const known=new Set();D.clients.forEach(c=>c.members.forEach(m=>known.add(m[0])));Object.values(EXTRA_MEMBERS).forEach(l=>l.forEach(x=>known.add(x)));
+  const ragg={};let nr=0;
   const agg={};let dmin='9',dmax='0',n=0;
   for(const r of rows){if(r.length<=iA)continue;const q=num(r[iQ]),a=num(r[iA]);if(q<=0)continue;const parts=ex(r[iP],q);if(!parts.length)continue;const tq=parts.reduce((s,x)=>s+x[1],0);
     const d=(r[iD]||'').split('/').reverse().join('-');if(d<dmin)dmin=d;if(d>dmax)dmax=d;n++;
-    for(const [p,qq] of parts){const k=r[iC]+'|'+p;const x=agg[k]||(agg[k]=[0,0]);x[0]+=qq;x[1]+=a*qq/tq}}
+    for(const [p,qq] of parts){const k=r[iC]+'|'+p;const x=agg[k]||(agg[k]=[0,0]);x[0]+=qq;x[1]+=a*qq/tq}
+    if(!known.has(r[iC])&&!(iG>=0&&(r[iG]||'').trim())&&(PR[r[iP]]||PR['*'+r[iP]])){nr++;for(const [p,qq] of parts){const x=ragg[p]||(ragg[p]=[0,0]);x[0]+=qq;x[1]+=a*qq/tq}}}
+  const rv0={};for(const [p,[q,a]] of Object.entries(ragg))if(q>0)rv0[p]=[q,a/q];const rvol=explodeVol(rv0,PR);
   const vol={};D.clients.forEach(c=>{const mem=new Set(c.members.map(m=>m[0]).concat(EXTRA_MEMBERS[c.id]||[]));const s0={};for(const [k,[q,a]] of Object.entries(agg)){const [cr,p]=k.split('|');if(mem.has(cr)){const x=s0[p]||(s0[p]=[0,0]);x[0]+=q;x[1]+=a}}const v0={};for(const [p,[q,a]] of Object.entries(s0))if(q>0)v0[p]=[q,a/q];vol[c.id]=explodeVol(v0,PR)});
   const src=`Ventes Panier Local du ${dmin.split('-').reverse().join('/')} au ${dmax.split('-').reverse().join('/')} (${n} lignes)`;
   if(!confirm(src+'\n\nRemplacer les volumes 2026 de tous les clients par ces ventes ? Les % et corrections sont conservés.'))return;
-  mut(d=>{d.clients.forEach(c=>{if(vol[c.id])c.vol=vol[c.id];Object.keys(c.over||{}).forEach(k=>{if(k.startsWith('AUTRES-'))delete c.over[k]})});d.meta=d.meta||{};d.meta.volumes=src});
+  mut(d=>{RESTO(d).vol=rvol;RESTO(d).volSrc=src+' · '+nr+' lignes restaurants (clients sans gamme tarifaire, hors Marseille)';d.clients.forEach(c=>{if(vol[c.id])c.vol=vol[c.id];Object.keys(c.over||{}).forEach(k=>{if(k.startsWith('AUTRES-'))delete c.over[k]})});d.meta=d.meta||{};d.meta.volumes=src});
   alert('Volumes mis à jour : '+src);
 }
 
@@ -430,8 +457,9 @@ function exportProduits(){
   const m=gammeMap();const rep={};D.clients.forEach(c=>{const g=m[c.id];if(!(g in rep))rep[g]=c});
   const gs=Object.keys(rep).filter(g=>g!=='');
   const name=g=>D.gcol[g]||('Tarif '+g);
-  const rows=[['Référence','Désignation',...gs.map(name)]];
-  D.products.forEach(p=>{rows.push([p.ref,p.label,...gs.map(g=>num2(price27(rep[g],p.ref)))])});
+  const st=RESTO(D);const rOn=FMTS.some(f=>st.pct[f])||Object.values(st.over).some(v=>v);
+  const rows=[['Référence','Désignation',...(rOn?['Prix']:[]),...gs.map(name)]];
+  D.products.forEach(p=>{rows.push([p.ref,p.label,...(rOn?[num2(rPrice27(p.ref))]:[]),...gs.map(g=>num2(price27(rep[g],p.ref)))])});
   dl('panierlocal-produits-tarifs-2027.csv',rows.map(r=>r.map(csvq).join(';')).join('\r\n'));
 }
 function exportMembres(){
@@ -513,13 +541,14 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;if(!D||RENDERING)return;if(e.isTrusted&&t.dataset.done!==undefined&&t.dataset.done===t.value)return;
+  if(t.hasAttribute('data-ronly')){UI.rOnly=t.checked;return render()}
   if(t.hasAttribute('data-mxb')){UI.mx.bought=t.checked;return render()}
   if(t.id==='ordersFile'){const f=t.files[0];if(f)f.text().then(importOrders);t.value='';return}
   if(t.dataset.act==='todo'){UI.todo=t.checked;return render()}
   const kind=UI.sel.kind,id=UI.sel.id;
   if(t.dataset.act==='move'){const v=t.value;return mut(d=>{cli(d,id).group=v})}
   if(t.dataset.act==='baseMode'){const v=t.value;return mut(d=>{grp(d,id).base=v})}
-  const tgt=d=>cli(d,id);
+  const tgt=d=>UI.tab==='resto'?RESTO(d):cli(d,id);
   if(t.hasAttribute('data-glob')){const v=pnum(t.value);if(v!=null)mut(d=>{const o=tgt(d);if(o)FMTS.forEach(f=>o.pct[f]=v)});return}
   if(t.dataset.pf){const v=pnum(t.value),f=t.dataset.pf;if(v!=null)mut(d=>{const o=tgt(d);if(o)o.pct[f]=v});return}
   if(t.dataset.fix){const ref=t.dataset.fix,v=pnum(t.value);mut(d=>{const o=tgt(d);if(!o)return;o.fix=o.fix||{};if(v==null||!(v>0))delete o.fix[ref];else o.fix[ref]=v});return}
