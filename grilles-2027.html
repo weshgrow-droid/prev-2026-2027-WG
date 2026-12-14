@@ -354,7 +354,7 @@ function clientPage(){
   return `<section class="card"><div class="row"><div><div class="crumb">${esc({grossiste:'Grossiste',metro:'METRO',traiteur:'Traiteur',restaurant:'Restaurants'}[c.type]||'')}</div><h2>${esc(c.name)}</h2>
   <div class="sub">Gamme 2026 <b>${esc(c.gamme26.join(', ')||'prix de base')}</b> → 2027 <b>${esc(gammeCode(c)||'prix de base')}</b> · ${c.members.length} fiche(s)</div>${c.note?`<div class="note">${esc(c.note)}</div>`:''}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${ro?'':`<button class="btn pri" data-act="pdfClient">Grille PDF</button>`}${okState(c)==='ok'?`<button class="btn" data-act="unok" style="border-color:var(--ok);color:var(--ok)">✓ Validé · annuler</button>`:`<button class="btn pri" data-act="ok" style="background:#1E4A36">OK · valider ce client</button>`}</div></div>
-  ${c.ok?`<div class="note">${okState(c)==='ok'?'✓ Validé':'⚠ Validé puis modifié — à revalider'} par ${esc(c.ok.by||'?')} le ${new Date(c.ok.at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>`:''}
+  ${c.ok?`<div class="note">${okState(c)==='ok'?'✓ Validé':'⚠ Validé puis modifié — à revalider'} par ${esc(c.ok.by||'?')} le ${new Date(c.ok.at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>`:''}${pubBlock(c)}
   <div class="ctl" style="padding:0;background:none">${ctlBlock(st,'Hausse globale du client')}<div class="kpi"><div><small>CA 2026</small><b>${fk(x.ca26)}</b></div><div><small>CA 2027</small><b>${fk(x.ca27)}</b></div><div><small>Impact</small><b class="pos">${(x.d>=0?'+':'')+fk(x.d)} · ${x.ca26?fp(x.d/x.ca26):''}</b></div></div></div></div>
   <p class="note">Prix 2027 = prix 2026 du client × (1 + %), arrondi au centime. Les herbes ne sont pas concernées : leurs prix restent inchangés.${c.g26!==undefined&&gammeCode(c)!==c.g26?` <b>Ce client n’a pas les mêmes % que les autres clients de la gamme ${esc(c.g26||'de base')} : il aura sa propre gamme ${esc(gammeCode(c))}.</b>`:''}</p>
   <div class="row">${fmtBar()}</div>
@@ -367,6 +367,59 @@ function varTableRO(c){ // same table, inputs disabled (group settings)
   const st=setting(c);const h=varTable({kind:'client',id:c.id},st);return h.replace(/<input /g,'<input disabled ');
 }
 
+// ---------- publication Drive : un dossier par client (Excel + PDF), à la validation ----------
+const PUB_FOLDER='1IRcx03TmbfTiP1BYT3mofNfXQRLmwPLX'; // Drive « 2027 » de loweshgrow@gmail.com
+const PDF_DEF={xs:1,s:1,fl:1,co:1,hide:1,logos:1};
+const loadJS=src=>new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('chargement '+src));document.head.appendChild(s)});
+const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
+const fname=c=>`Grille tarifaire ${c.name} Weshgrow 2027`.replace(/[\\/:*?"<>|]/g,'-');
+async function gridPDF(c,o){
+  await loadJS(LIBS[0]);await loadJS(LIBS[1]);
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-3000px;top:0;width:800px;height:1200px;border:0';document.body.appendChild(f);
+  try{f.contentDocument.open();f.contentDocument.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>${GRID_CSS}</style></head><body>${gridHTML(c,c.name,o)}</body></html>`);f.contentDocument.close();
+    await new Promise(r=>setTimeout(r,250));await Promise.all([...f.contentDocument.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+    const cv=await html2canvas(f.contentDocument.querySelector('.pg'),{scale:2,backgroundColor:'#fff',windowWidth:800});
+    const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});pdf.addImage(cv.toDataURL('image/jpeg',0.85),'JPEG',0,0,210,297);pdf.setProperties({title:fname(c)});
+    return pdf.output('blob');
+  }finally{f.remove()}
+}
+async function gridXLSX(c,o){
+  await loadJS(LIBS[2]);
+  const R=controlRows(c).filter(r=>({XS:o.xs,S:o.s,'Coupées':o.co,Fleurs:o.fl})[r.sec]).filter(r=>!(o.hide&&(r.nw==null||r.nw==='X')));
+  const A=[[`GRILLE TARIFAIRE 2027 WESH GROW — ${c.name.toUpperCase()}`],['Prix HT, applicables aux livraisons à partir du 1er janvier 2027. Production locale — Paris 18. Exploitation labellisée HVE.'],[],['Section','Variété','Format unité','Unité € HT','Colisage','Colis € HT']];
+  const SN={XS:'Micro-pousses vivantes XS',S:'Micro-pousses vivantes S','Coupées':'Micro-pousses coupées',Fleurs:'Fleurs coupées'};
+  R.forEach(r=>A.push([SN[r.sec]||r.sec,r.lib,r.fmt||'',typeof r.nw==='number'?r.nw:(r.nw||'—'),r.n?r.n+' unités par colis':'',typeof r.nw==='number'&&r.n?Math.round(r.nw*r.n*100)/100:'']));
+  const ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=[{wch:26},{wch:32},{wch:30},{wch:11},{wch:18},{wch:11}];ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:5}},{s:{r:1,c:0},e:{r:1,c:5}}];
+  for(let i=4;i<A.length;i++){const u=ws['D'+(i+1)],k=ws['F'+(i+1)];if(u&&u.t==='n')u.z=u.v<1.5?'0.000 "€"':'0.00 "€"';if(k&&k.t==='n')k.z='0.00 "€"'}
+  ws['!autofilter']={ref:`A4:F${A.length}`};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Grille 2027');
+  return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+async function driveUpload(name,mime,blob,parent,fileId){
+  const send=async id=>{const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify(id?{name}:{name,parents:[parent],mimeType:mime})],{type:'application/json'}));fd.append('file',blob,name);
+    return (await api(`https://www.googleapis.com/upload/drive/v3/files${id?'/'+id:''}?uploadType=multipart&supportsAllDrives=true&fields=id,webViewLink`,{method:id?'PATCH':'POST',body:fd})).json()};
+  if(fileId){try{return await send(fileId)}catch(e){if(!/40[34]/.test(e.message))throw e}}
+  return send(null);
+}
+async function clientFolder(c){
+  if(c.pub&&c.pub.folder){try{const m=await (await api(`https://www.googleapis.com/drive/v3/files/${c.pub.folder}?fields=id,trashed&supportsAllDrives=true`)).json();if(!m.trashed)return c.pub.folder}catch(e){}}
+  const q=encodeURIComponent(`name='${c.name.replace(/'/g,"\\'")}' and '${PUB_FOLDER}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const l=await (await api(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();if(l.files&&l.files.length)return l.files[0].id;
+  return (await (await api('https://www.googleapis.com/drive/v3/files?fields=id&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:c.name,parents:[PUB_FOLDER],mimeType:'application/vnd.google-apps.folder'})})).json()).id;
+}
+let PUBQ=Promise.resolve();
+function publishClient(cid){PUBQ=PUBQ.then(async()=>{const c=CL[cid];if(!c)return;const o={...PDF_DEF,...(c.pdfo||{})};
+  try{setSync('Publication Drive : '+c.name+'…');
+    const folder=await clientFolder(c);const p=c.pub||{};
+    const [pdfB,xlsB]=[await gridPDF(c,o),await gridXLSX(c,o)];
+    const fp_=await driveUpload(fname(c)+'.pdf','application/pdf',pdfB,folder,p.folder===folder?p.pdf:null);
+    const fx=await driveUpload(fname(c)+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsB,folder,p.folder===folder?p.xlsx:null);
+    const pub={folder,pdf:fp_.id,xlsx:fx.id,pdfUrl:fp_.webViewLink,xlsxUrl:fx.webViewLink,at:new Date().toISOString(),by:email,ca27:Math.round(clientImpact(c).ca27)};
+    mut(d=>{const x=cli(d,cid);if(x)x.pub=pub});setSync('Grille publiée sur le Drive : '+c.name);
+  }catch(e){setSync('Publication Drive impossible ('+c.name+') : '+e.message,true)}});return PUBQ}
+function pubBlock(c){const p=c.pub;if(!p)return c.ok?'<div class="note">Publication sur le Drive en cours ou à relancer.</div>':'<div class="note">La grille (PDF + Excel) sera publiée dans le dossier Drive du client à la validation.</div>';
+  const stale=Math.abs((p.ca27||0)-Math.round(clientImpact(c).ca27))>1;
+  return `<div class="note">${stale?'⚠ ':'✓ '}Grille publiée sur le Drive le ${new Date(p.at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${stale?' — <b>les prix ont changé depuis, revalide pour la mettre à jour</b>':''} · <a href="${p.pdfUrl}" target="_blank">PDF</a> · <a href="${p.xlsxUrl}" target="_blank">Excel</a> · <a href="https://drive.google.com/drive/folders/${p.folder}" target="_blank">Dossier</a> · <a href="#" data-act="republish">republier</a></div>`}
 // ---------- restaurants : une seule grille (prix de base Panier Local) ----------
 function RESTO(d){return d.resto||(d.resto={pct:{XS:0,S:0,Fleurs:0},over:{},vol:{}})}
 const rnd27=w=>w<1.5?Math.round((w+1e-9)*1000)/1000:r2(w);
@@ -488,6 +541,7 @@ function renderExports(){
   <div class="ctl" style="flex-direction:column;align-items:stretch"><h3>1. Produits — tarifs 2027 par gamme</h3><p class="note">Une colonne par gamme (${esc(Object.values(gammeMap()).filter((v,i,s)=>v&&s.indexOf(v)===i).join(', '))}) (le prix de base des restaurants n’est pas modifié). Les gammes existantes gardent leur nom ; crée dans Panier Local celles qui sont nouvelles avant d'importer.</p><div><button class="btn pri" data-act="xProd">Télécharger le CSV produits</button></div></div>
   <div class="ctl" style="flex-direction:column;align-items:stretch"><h3>2. Membres — gamme 2027 de chaque fiche client</h3><p class="note">Toutes les fiches avec leur gamme 2026 et 2027, plus les ${D.archived.length} fiches à archiver.</p><div><button class="btn pri" data-act="xMem">Télécharger le CSV membres</button></div></div>
   <div class="ctl" style="flex-direction:column;align-items:stretch"><h3>3. Comparatif client × variété</h3><p class="note">Volumes 2026, prix 2026, prix 2027 et impact pour chaque client (total : ${(t.d>=0?'+':'')+fk(t.d)}, ${fp(t.d/t.ca26)}).</p><div><button class="btn pri" data-act="xComp">Télécharger le comparatif</button></div></div>
+  <div class="ctl" style="flex-direction:column;align-items:stretch"><h3>Grilles sur le Drive</h3><p class="note">À chaque validation, la grille du client (PDF + Excel) est publiée dans son dossier du Drive « 2027 ». Ce bouton republie toutes les grilles validées.</p><div><button class="btn" data-act="pubAll">Publier toutes les grilles validées</button> <a class="note" href="https://drive.google.com/drive/folders/1IRcx03TmbfTiP1BYT3mofNfXQRLmwPLX" target="_blank">Ouvrir le dossier</a></div></div>
   <div class="ctl" style="flex-direction:column;align-items:stretch"><h3>Volumes 2026</h3><p class="note">Source actuelle : ${esc((D.meta&&D.meta.volumes)||'classeur Prix et marges v16 (variétés regroupées)')}. Pour mettre à jour avec le détail exact par variété, exporte les commandes depuis Panier Local (CSV « commandes ») et charge-le ici.</p><div><button class="btn pri" data-act="orders">Charger l’export commandes Panier Local…</button></div></div>
   <div class="ctl" style="flex-direction:column;align-items:stretch"><h3>4. Sauvegarde</h3><p class="note">Enregistre tous les réglages (groupes, %, exceptions) dans un fichier à partager avec l'équipe ; il se rouvre avec « Ouvrir… ».</p><div><button class="btn" data-act="save">Enregistrer la sauvegarde</button></div></div>
   </section></main></div>`;
@@ -515,8 +569,9 @@ function gridHTML(c,title,o){o=o||{xs:1,s:1,fl:1,co:1};
   ${o.fl&&F?`<div class="sec" style="margin-top:3.5mm"><div class="band r"><span>FLEURS</span></div><table><tr class="h r"><td>FLEURS COUPEES</td><td>Format Unité</td><td>Unité € HT</td><td>Colisage</td><td>Colis € HT</td></tr>${F}</table></div>`:''}</div>
   <div class="ft">Wesh Grow S.A.S capital 78 200 euros / 27 rue de la Chapelle 75018 Paris<br>R.C.S Paris 841 407 638 / TVA intracommunautaire : FR74841407638</div></div>`;
 }
+const GRID_CSS=`@page{size:A4;margin:0}body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}.pg{width:210mm;height:297mm;position:relative;padding-top:7mm;box-sizing:border-box;page-break-after:always;overflow:hidden}.ban{display:block;margin:0 auto;width:128mm}.tt{text-align:center;font-family:Calibri,Carlito,Arial,sans-serif;font-weight:bold;font-size:10.5pt;line-height:1.25;margin-top:3mm}.bd{position:absolute;right:52mm;top:43mm;width:13mm}.pr{display:block;margin:2.5mm auto 0;width:46mm}.lab{display:flex;justify-content:center;align-items:center;gap:6mm;margin:3mm auto 0;width:157mm}.lab .tt{flex:0 0 auto;min-width:62mm}.lg{flex:1;display:flex;align-items:center;gap:4mm}.lg:first-child{justify-content:flex-end}.lab img{display:block}.w{width:157mm;margin:4mm auto 0}.bar{background:#000;color:#fff;font-weight:bold;text-align:center;font-size:7pt;padding:.8mm 0;margin-bottom:1.5mm}.sec{display:flex}.band{width:5mm;background:#3d85c6;color:#fff;font-weight:bold;font-size:7pt;display:flex;align-items:center;justify-content:center}.band span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:2.2pt}.band.r{background:#c00}table{border-collapse:collapse;font-size:5.6pt;width:152mm}td{border:.4pt solid #999;padding:0 1mm;height:2.85mm;line-height:2.6mm;white-space:nowrap}td:nth-child(1){width:41mm}td.c{text-align:center}td.u{text-align:center;background:#efefef;width:15mm}tr.h td{background:#3d85c6;color:#fff;font-weight:bold;text-align:center;height:3.2mm}tr.h.r td{background:#c00}.ft{position:absolute;bottom:9mm;width:100%;text-align:center;font-size:6pt;line-height:1.3}@media screen{body{background:#888}.pg{background:#fff;margin:10px auto}}`;
 function openGrids(list,o){
-  const css=`@page{size:A4;margin:0}body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}.pg{width:210mm;height:297mm;position:relative;padding-top:7mm;box-sizing:border-box;page-break-after:always;overflow:hidden}.ban{display:block;margin:0 auto;width:128mm}.tt{text-align:center;font-family:Calibri,Carlito,Arial,sans-serif;font-weight:bold;font-size:10.5pt;line-height:1.25;margin-top:3mm}.bd{position:absolute;right:52mm;top:43mm;width:13mm}.pr{display:block;margin:2.5mm auto 0;width:46mm}.lab{display:flex;justify-content:center;align-items:center;gap:6mm;margin:3mm auto 0;width:157mm}.lab .tt{flex:0 0 auto;min-width:62mm}.lg{flex:1;display:flex;align-items:center;gap:4mm}.lg:first-child{justify-content:flex-end}.lab img{display:block}.w{width:157mm;margin:4mm auto 0}.bar{background:#000;color:#fff;font-weight:bold;text-align:center;font-size:7pt;padding:.8mm 0;margin-bottom:1.5mm}.sec{display:flex}.band{width:5mm;background:#3d85c6;color:#fff;font-weight:bold;font-size:7pt;display:flex;align-items:center;justify-content:center}.band span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:2.2pt}.band.r{background:#c00}table{border-collapse:collapse;font-size:5.6pt;width:152mm}td{border:.4pt solid #999;padding:0 1mm;height:2.85mm;line-height:2.6mm;white-space:nowrap}td:nth-child(1){width:41mm}td.c{text-align:center}td.u{text-align:center;background:#efefef;width:15mm}tr.h td{background:#3d85c6;color:#fff;font-weight:bold;text-align:center;height:3.2mm}tr.h.r td{background:#c00}.ft{position:absolute;bottom:9mm;width:100%;text-align:center;font-size:6pt;line-height:1.3}@media screen{body{background:#888}.pg{background:#fff;margin:10px auto}}`;
+  const css=GRID_CSS;
   const w=window.open('','_blank');if(!w){alert('Autorise les fenêtres pop-up pour générer les PDF.');return}
   w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(list.length===1?`Grille tarifaire ${list[0][1]} Weshgrow 2027`:'Grilles tarifaires Weshgrow 2027').replace(/[\\/:*?"<>|]/g,'-')}</title><style>${css}</style></head><body>${list.map(([c,t])=>gridHTML(c,t,o)).join('')}<script>setTimeout(()=>print(),600)<\/script></body></html>`);w.document.close();
 }
@@ -541,9 +596,11 @@ document.addEventListener('click',e=>{
   if(a==='pdfCtrl'){const c=CL[UI.sel.id];const w=window.open('','_blank');w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Controle grille ${esc(c.name).replace(/[\\/:*?"<>|]/g,'-')} 2026-2027</title><style>body{font:12px Arial,sans-serif;margin:12mm}h2{margin:0 0 4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:3px 6px;text-align:right}th{background:#eee}.l{text-align:left}.mut{color:#777}tr.sh td{background:#f3f3f0}tr.warn td{background:#FBEFE6}tr.diff td{background:#FFF7DD}.note{margin:6px 0}@page{size:A4 landscape;margin:8mm}</style></head><body><h2>Contrôle grille tarifaire ${esc(c.name)} — 2026 → 2027</h2>${controlTable(c,true)}<script>setTimeout(()=>print(),500)<\/script></body></html>`);w.document.close()}
   if(a==='fixMedian'){const id=UI.sel.id;const c0=CL[id];const add={};missingRefs(c0).forEach(r=>{if((c0.fix||{})[r]==null&&p26x(c0,r)!=='X'){const m=peerMedian(c0,r);if(m!=null)add[r]=m}});mut(d=>{const o=cli(d,id);if(!o)return;o.fix=Object.assign(o.fix||{},add)})}
   if(a==='fixClear'){const id=UI.sel.id;if(confirm('Effacer tous les prix saisis à la main pour ce client ?'))mut(d=>{const o=cli(d,id);if(o)o.fix={}})}
-  if(a==='pdfGo'){const o={};document.querySelectorAll('[data-pdfopt]').forEach(i=>o[i.dataset.pdfopt]=i.checked?1:0);UI.pdf=o;$('#dlg').close();const c=CL[UI.sel.id];openGrids([[c,c.name]],o)}
+  if(a==='pdfGo'){const o={};document.querySelectorAll('[data-pdfopt]').forEach(i=>o[i.dataset.pdfopt]=i.checked?1:0);UI.pdf=o;$('#dlg').close();const c=CL[UI.sel.id];{const cid=c.id,oo={...o};mut(d=>{const x=cli(d,cid);if(x)x.pdfo=oo})}openGrids([[c,c.name]],o)}
   if(a==='pdfGroup'){const cs=D.clients.filter(c=>c.group===UI.sel.id&&c.type!=='restaurant');const list=[];cs.forEach(c=>{if(c.members.length>1&&c.members.length<30)c.members.forEach(m=>list.push([c,m[1]]));else list.push([c,c.name])});openGrids(list)}
-  if(a==='ok'){const cid=UI.sel.id;const v=Math.round(clientImpact(CL[cid]).ca27),at=new Date().toISOString(),by=email;mut(d=>{cli(d,cid).ok={by,at,ca27:v}})}
+  if(a==='ok'){const cid=UI.sel.id;const v=Math.round(clientImpact(CL[cid]).ca27),at=new Date().toISOString(),by=email;mut(d=>{cli(d,cid).ok={by,at,ca27:v}});publishClient(cid)}
+  if(a==='republish'){e.preventDefault();publishClient(UI.sel.id)}
+  if(a==='pubAll'){const l=D.clients.filter(c=>okState(c)==='ok');if(confirm(`Publier sur le Drive les grilles des ${l.length} clients validés ?`))l.forEach(c=>publishClient(c.id))}
   if(a==='unok'){const cid=UI.sel.id;mut(d=>{delete cli(d,cid).ok})}
   if(a==='orders')$('#ordersFile').click();
   if(a==='xProd')exportProduits();if(a==='xMem')exportMembres();if(a==='xComp')exportComparatif();if(a==='save')saveFile();
