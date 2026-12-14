@@ -90,7 +90,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 <body>
 <header>
 <div class="hrow"><h1>Wesh Grow<small>Grilles 2027</small></h1><nav id="nav"></nav>
-<details class="hmenu"><summary title="Fichiers">⋯</summary><div><button id="bOpen">Ouvrir un fichier de données…</button><button id="bSave">Enregistrer une copie (JSON)</button><small style="padding:6px 10px;color:#888">Version 14/12 13:10</small></div></details></div>
+<details class="hmenu"><summary title="Fichiers">⋯</summary><div><button id="bOpen">Ouvrir un fichier de données…</button><button id="bSave">Enregistrer une copie (JSON)</button><small style="padding:6px 10px;color:#888">Version 14/12 14:40</small></div></details></div>
 <div class="kstrip"><div class="hrow"><div id="hdrtot" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div><span id="sync"></span></div></div>
 <input type="file" id="file" accept=".json" hidden><input type="file" id="ordersFile" accept=".csv" hidden>
 </header>
@@ -201,22 +201,33 @@ const grp=(d,id)=>d.groups.find(g=>g.id===id),cli=(d,id)=>d.clients.find(c=>c.id
 function setSync(t,err){const s=$('#sync');if(s){s.innerHTML=(err?'<b style="color:#F2A33A">⚠ '+esc(t)+'</b>':'<span style="color:#9FD3B3">●</span> '+esc(t));s.title=(email?'Connecté : '+email:'')}}
 async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{...(opts.headers||{}),Authorization:'Bearer '+token}});if(r.status===401){token=null;render();throw new Error('session expirée, reconnecte-toi')}if(!r.ok)throw new Error('Drive '+r.status+' : '+(await r.text()).slice(0,160));return r}
 const getVersion=async()=>(await (await api(`https://www.googleapis.com/drive/v3/files/${FILE_ID}?fields=version&supportsAllDrives=true`)).json()).version;
+const SID=Math.random().toString(36).slice(2,8); // identifiant de cette session (onglet)
+let tag='',recent=[]; // tag = « rev:session » de la dernière version connue ; recent = nos changements des 2 dernières minutes, réappliqués si un autre utilisateur écrit en même temps
+const getRemoteTag=async()=>{const m=await (await api(`https://www.googleapis.com/drive/v3/files/${FILE_ID}?fields=appProperties&supportsAllDrives=true`)).json();return (m.appProperties||{}).tag||''};
+async function readFresh(t){let r;for(let i=0;i<7;i++){r=await readRemote();if(!t||(r.data&&r.data._tag)===t)return r;await new Promise(z=>setTimeout(z,500+i*400))}throw new Error('le Drive renvoie une version ancienne du fichier, réessaie dans un instant')}
 async function readRemote(){const m=await (await api(`https://www.googleapis.com/drive/v3/files/${FILE_ID}?fields=version,lastModifyingUser(displayName)&supportsAllDrives=true`)).json();const t=await (await api(`https://www.googleapis.com/drive/v3/files/${FILE_ID}?alt=media&supportsAllDrives=true`)).text();return {data:JSON.parse(t),version:m.version,who:(m.lastModifyingUser||{}).displayName||''}}
 function mut(fn){fn(D);pending.push(fn);index();render();clearTimeout(timer);setSync('Enregistrement…');timer=setTimeout(flush,800)}
+const replay=(d,l)=>l.forEach(f=>{try{f(d)}catch(e){}});
 async function flush(){
   if(writing){clearTimeout(timer);timer=setTimeout(flush,800);return}
   writing=true;const n=pending.length;
   try{
-    const v=await getVersion();
-    if(v!==version&&!force){const r=await readRemote();D=r.data;pending.forEach(f=>{try{f(D)}catch(e){}});index()} // fusion : on rejoue nos changements sur la dernière version
-    await api(`https://www.googleapis.com/upload/drive/v3/files/${FILE_ID}?uploadType=media&supportsAllDrives=true`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(D)});
-    version=await getVersion();force=false;pending.splice(0,n);setSync('Synchronisé Drive · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));
+    const rt=await getRemoteTag();
+    if(rt!==tag&&!force){const r=await readFresh(rt);D=r.data;const now=Date.now();recent=recent.filter(x=>now-x.at<120000);replay(D,recent.map(x=>x.fn));replay(D,pending);index()} // fusion : dernière version du Drive + nos changements récents + ceux en attente
+    D._rev=(+(D._rev||0))+1;D._tag=D._rev+':'+SID;
+    const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({appProperties:{tag:D._tag}})],{type:'application/json'}));fd.append('file',new Blob([JSON.stringify(D)],{type:'application/json'}),'data.json');
+    const res=await (await api(`https://www.googleapis.com/upload/drive/v3/files/${FILE_ID}?uploadType=multipart&supportsAllDrives=true&fields=version`,{method:'PATCH',body:fd})).json();
+    tag=D._tag;version=res.version;force=false;const now=Date.now();pending.splice(0,n).forEach(fn=>recent.push({fn,at:now}));setSync('Synchronisé Drive · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));
   }catch(e){setSync('Erreur Drive : '+e.message,true)}
   writing=false;if(pending.length){clearTimeout(timer);timer=setTimeout(flush,800)}else{const ae=document.activeElement;if(!(ae&&ae.tagName==='INPUT'))render()}
 }
 async function poll(){
   if(!token||writing||pending.length)return;
-  try{const v=await getVersion();if(v===version)return;const r=await readRemote();if(pending.length)return;D=r.data;version=r.version;index();
+  try{const rt=await getRemoteTag();if(rt===tag)return;const r=await readFresh(rt);if(pending.length||writing)return;
+    const now=Date.now();recent=recent.filter(x=>now-x.at<120000);
+    const d=r.data;const before=JSON.stringify(d);replay(d,recent.map(x=>x.fn));const lost=JSON.stringify(d)!==before; // un changement à nous a été écrasé par une écriture simultanée : on le réécrit
+    D=d;version=r.version;tag=rt;index();
+    if(lost){recent.forEach(x=>pending.push(x.fn));recent=[];clearTimeout(timer);timer=setTimeout(flush,300)}
     const a=document.activeElement;if(!(a&&a.tagName==='INPUT'))render();setSync('Mis à jour'+(r.who?' par '+r.who:'')+' · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}catch(e){}
 }
 async function connected(r){
@@ -225,14 +236,14 @@ async function connected(r){
   try{const u=await (await fetch('https://www.googleapis.com/oauth2/v2/userinfo',{headers:{Authorization:'Bearer '+token}})).json();email=u.email||'';try{sessionStorage.setItem('wgEmail',email)}catch(e){}
     $('#app').innerHTML='<div class="drop"><h2>Chargement des données…</h2></div>';
     try{G26=await (await api(`https://www.googleapis.com/drive/v3/files/${G26_ID}?alt=media&supportsAllDrives=true`)).json();if(!G26.clients)throw new Error('format')}catch(e){G26={clients:{},_src:{}};G26err='Grilles 2026 de référence non chargées ('+e.message+') : les prix 2026 viennent de Panier Local.'}
-    const x=await readRemote();D=x.data;version=x.version;if(!D.products){D=null;authErr='Le fichier partagé est vide : importe grilles2027-data.json avec « Ouvrir… ».'}else index();
+    const x=await readRemote();D=x.data;version=x.version;tag=(D&&D._tag)||'';if(!D.products){D=null;authErr='Le fichier partagé est vide : importe grilles2027-data.json avec « Ouvrir… ».'}else index();
     setSync(G26err||'Synchronisé Drive',!!G26err);render();
   }catch(e){token=null;authErr=/40[34]/.test(e.message)?'Ce compte ('+email+') n’a pas accès au fichier partagé weshgrow-grilles-2027.json. Demande à Laurent de te le partager.':'Erreur : '+e.message;render()}
 }
 function login(){authErr='';if(!window.google||!google.accounts){authErr='Google n’est pas encore chargé, réessaie dans un instant.';return render()}
   if(!tc)tc=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,hint:(()=>{try{return sessionStorage.getItem('wgEmail')||''}catch(e){return ''}})(),callback:connected});
   tc.requestAccessToken();}
-setInterval(poll,15000);document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&poll());
+setInterval(poll,8000);document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&poll());
 
 // ---------- render ----------
 let RENDERING=false;function render(){if(RENDERING)return;RENDERING=true;try{render0()}finally{RENDERING=false}}
