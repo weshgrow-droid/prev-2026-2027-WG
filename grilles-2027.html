@@ -90,7 +90,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 <body>
 <header>
 <div class="hrow"><h1>Wesh Grow<small>Grilles 2027</small></h1><nav id="nav"></nav>
-<details class="hmenu"><summary title="Fichiers">⋯</summary><div><button id="bOpen">Ouvrir un fichier de données…</button><button id="bSave">Enregistrer une copie (JSON)</button></div></details></div>
+<details class="hmenu"><summary title="Fichiers">⋯</summary><div><button id="bOpen">Ouvrir un fichier de données…</button><button id="bSave">Enregistrer une copie (JSON)</button><small style="padding:6px 10px;color:#888">Version 14/12 12:15</small></div></details></div>
 <div class="kstrip"><div class="hrow"><div id="hdrtot" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div><span id="sync"></span></div></div>
 <input type="file" id="file" accept=".json" hidden><input type="file" id="ordersFile" accept=".csv" hidden>
 </header>
@@ -409,15 +409,16 @@ async function clientFolder(c){
 }
 let PUBQ=Promise.resolve();
 function publishClient(cid){PUBQ=PUBQ.then(async()=>{const c=CL[cid];if(!c)return;const o={...PDF_DEF,...(c.pdfo||{})};
+  let step='préparation';const PE=window.PUBERR||(window.PUBERR={});PE[cid]='en cours…';render();
   try{setSync('Publication Drive : '+c.name+'…');
-    const folder=await clientFolder(c);const p=c.pub||{};
-    const [pdfB,xlsB]=[await gridPDF(c,o),await gridXLSX(c,o)];
+    step='dossier client';const folder=await clientFolder(c);const p=c.pub||{};
+    step='création du PDF';const pdfB=await gridPDF(c,o);step='création de l’Excel';const xlsB=await gridXLSX(c,o);step='envoi sur le Drive';
     const fp_=await driveUpload(fname(c)+'.pdf','application/pdf',pdfB,folder,p.folder===folder?p.pdf:null);
     const fx=await driveUpload(fname(c)+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsB,folder,p.folder===folder?p.xlsx:null);
     const pub={folder,pdf:fp_.id,xlsx:fx.id,pdfUrl:fp_.webViewLink,xlsxUrl:fx.webViewLink,at:new Date().toISOString(),by:email,ca27:Math.round(clientImpact(c).ca27)};
-    mut(d=>{const x=cli(d,cid);if(x)x.pub=pub});setSync('Grille publiée sur le Drive : '+c.name);
-  }catch(e){setSync('Publication Drive impossible ('+c.name+') : '+e.message,true)}});return PUBQ}
-function pubBlock(c){const p=c.pub;if(!p)return c.ok?'<div class="note">Publication sur le Drive en cours ou à relancer.</div>':'<div class="note">La grille (PDF + Excel) sera publiée dans le dossier Drive du client à la validation.</div>';
+    delete PE[cid];mut(d=>{const x=cli(d,cid);if(x)x.pub=pub});setSync('Grille publiée sur le Drive : '+c.name);
+  }catch(e){PE[cid]='Échec à l’étape « '+step+' » : '+(e&&e.message||e);console.error(e);render();alert('Publication sur le Drive impossible pour '+c.name+'\n'+PE[cid])}});return PUBQ}
+function pubBlock(c){const p=c.pub;const pe=(window.PUBERR||{})[c.id];if(pe)return `<div class="note" style="color:${pe==='en cours…'?'inherit':'#A33'}">${pe==='en cours…'?'⏳ Publication de la grille sur le Drive en cours…':'⚠ '+esc(pe)+' — <a href="#" data-act="republish">réessayer</a>'}</div>`;if(!p)return c.ok?'<div class="note">Publication sur le Drive en cours ou à relancer.</div>':'<div class="note">La grille (PDF + Excel) sera publiée dans le dossier Drive du client à la validation.</div>';
   const stale=Math.abs((p.ca27||0)-Math.round(clientImpact(c).ca27))>1;
   return `<div class="note">${stale?'⚠ ':'✓ '}Grille publiée sur le Drive le ${new Date(p.at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${stale?' — <b>les prix ont changé depuis, revalide pour la mettre à jour</b>':''} · <a href="${p.pdfUrl}" target="_blank">PDF</a> · <a href="${p.xlsxUrl}" target="_blank">Excel</a> · <a href="https://drive.google.com/drive/folders/${p.folder}" target="_blank">Dossier</a> · <a href="#" data-act="republish">republier</a></div>`}
 // ---------- restaurants : une seule grille (prix de base Panier Local) ----------
