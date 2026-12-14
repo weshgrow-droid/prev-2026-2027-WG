@@ -231,7 +231,7 @@ function render0(){
   cache={};
   const nc=controls().length;
   $('#nav').innerHTML=[['groupes','Clients'],['resto','Restaurants'],['matrice','Vue d’ensemble'],['controles',`Contrôles Panier Local <span class="badge">${nc}</span>`],['exports','Exports']].map(([k,l])=>`<button class="${UI.tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
-  const t=totalImpact();const nOk=D.clients.filter(c=>okState(c)==='ok').length;$('#hdrtot').innerHTML=`Total 2027 : <b>${(t.d>=0?'+':'')+fk(t.d)} · ${fp(t.d/t.ca26)}</b> · Validés <b>${nOk}/${D.clients.length}</b>`;
+  const t=totalImpact();const nOk=D.clients.filter(c=>okState(c)==='ok').length;const R=restoTotals(),rd=R.ca27-R.ca26,sg=x=>(x>=0?'+':'')+fk(x);$('#hdrtot').innerHTML=`Grossistes/traiteurs <b>${sg(t.d)} · ${fp(t.d/t.ca26)}</b> · Restaurants <b>${R.ca26?sg(rd)+' · '+fp(rd/R.ca26):'—'}</b> · Total 2027 <b>${sg(t.d+rd)} · ${fp((t.d+rd)/(t.ca26+R.ca26))}</b> · Validés <b>${nOk}/${D.clients.length}</b>`;
   if(UI.tab==='controles') return renderControls();
   if(UI.tab==='matrice') return renderMatrix();
   if(UI.tab==='resto') return renderResto();
@@ -366,11 +366,12 @@ function rPrice27(ref,dep=0){const p=PR[ref];if(!p)return null;const st=RESTO(D)
   if(p.comp.length===1&&!KEEP.has(ref)&&dep<3){const u=rPrice27(p.comp[0][0],dep+1);return typeof u==='number'?r2(u*p.comp[0][1]):u}
   if(p.comp.length>1&&!KEEP.has(ref)&&dep<3){let a0=0,b0=0;for(const [c,n] of p.comp){const o=PR[c]&&PR[c].base,b=rPrice27(c,dep+1);if(typeof o!=='number'||typeof b!=='number')return p.base;a0+=o*n;b0+=b*n}return a0?r2(p.base*b0/a0):p.base}
   if(typeof p.base!=='number')return p.base;const k=pctFor(st,ref);return k?rnd27(p.base*(1+k)):p.base}
+function restoTotals(){const vol=RESTO(D).vol||{};let ca26=0,ca27=0;Object.entries(vol).forEach(([r,[q,act]])=>{if(!PR[r])return;ca26+=q*act;const o=PR[r].base,n=rPrice27(r);ca27+=q*act*(typeof n==='number'&&typeof o==='number'&&o?n/o:1)});return {ca26,ca27}}
 function renderResto(){
   const st=RESTO(D);const vol=st.vol||{};const only=UI.rOnly!==false;
   const refs=new Set(Object.keys(vol).filter(r=>PR[r]));if(!only)D.products.forEach(p=>{if(!p.comp.length&&p.online&&p.sect!=='METRO'&&FMTS.includes(p.fmt))refs.add(p.ref)});
   let rows=[...refs].filter(r=>FMTS.includes(fmtOf(r))&&!PR[r].comp.length).filter(r=>UI.fmt==='Tous'||fmtOf(r)===UI.fmt).map(r=>{const q=(vol[r]||[0,0])[0],act=(vol[r]||[0,0])[1],o=PR[r].base,n=rPrice27(r);return {r,q,ca:q*act,act,o,n,imp:typeof n==='number'&&typeof o==='number'?q*(n-o):0,man:st.over[r]!=null}}).sort((x,y)=>y.ca-x.ca||y.q-x.q);
-  let ca26=0,ca27=0;Object.entries(vol).forEach(([r,[q,act]])=>{if(!PR[r])return;ca26+=q*act;const o=PR[r].base,n=rPrice27(r);ca27+=q*act*(typeof n==='number'&&typeof o==='number'&&o?n/o:1)});
+  const {ca26,ca27}=restoTotals();
   const tot=rows.reduce((s,x)=>s+x.imp,0);
   $('#app').innerHTML=`<div style="padding:18px 24px"><section class="card"><div class="row"><div><div class="crumb">Restaurants</div><h2>Grille restaurants (tarif unique)</h2><div class="sub">Prix 2026 = prix de base Panier Local (colonne « Prix »). Volumes : ${esc(st.volSrc||'pas encore chargés — recharge l’export commandes dans Exports')}</div></div></div>
   <div class="ctl" style="padding:0;background:none">${ctlBlock(st,'Hausse restaurants')}<div class="kpi"><div><small>CA 2026 restaurants</small><b>${fk(ca26)}</b></div><div><small>CA 2027</small><b>${fk(ca27)}</b></div><div><small>Impact</small><b class="${ca27-ca26>=0?'up':''}">${(ca27-ca26>=0?'+':'')+fk(ca27-ca26)} · ${ca26?fp(ca27/ca26-1):'—'}</b></div></div></div>
